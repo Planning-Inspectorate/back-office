@@ -1,5 +1,4 @@
 import {
-	examinationLibrarySections,
 	getCategoryStatusDisplayName,
 	SUCCESS_BANNER_HEADINGS
 } from './examination-library.constants.js';
@@ -8,9 +7,8 @@ import { statusName } from '../../../lib/nunjucks-filters/status-name.js';
 import { url } from '../../../lib/nunjucks-filters/index.js';
 import {
 	getDocumentDescriptionHTML,
-	getSectionByItemSlug
+	tableSortLinks
 } from './applications-examination-library-utils.js';
-import { tableSortLinks } from './applications-examination-library-utils.js';
 
 /**
  * @typedef {import('./applications-examination-library-index.view-model.js').ExaminationLibraryItem} ExaminationLibraryItem
@@ -24,6 +22,7 @@ import { tableSortLinks } from './applications-examination-library-utils.js';
  * Get Examination Library section detail view model.
  *
  * @param {{
+ * 	section: ExaminationLibrarySection
  *   sectionDocuments: Array<any>,
  *   sectionStatus: string,
  *   itemSlug: string,
@@ -43,6 +42,7 @@ import { tableSortLinks } from './applications-examination-library-utils.js';
  * } | null}
  */
 export const getExaminationLibrarySectionViewModel = ({
+	section,
 	sectionDocuments,
 	sectionStatus,
 	itemSlug,
@@ -50,8 +50,6 @@ export const getExaminationLibrarySectionViewModel = ({
 	sectionUrl,
 	caseTitle = ''
 }) => {
-	const section = getSectionByItemSlug(examinationLibrarySections, itemSlug);
-
 	if (!section) {
 		return null;
 	}
