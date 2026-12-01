@@ -39,12 +39,13 @@ export const createExaminationLibraryCategories = async (caseId, categoriesData)
 };
 
 /**
- * Get all Examination Library documents with their assigned category for a given case.
- * Optionally filter by categoryCode and/or publishedStatus.
- * Documents are sorted before pagination is applied.
+ * Get Examination Library documents with their assigned category for a given case.
+ * Optionally filters by categoryCode, publishedStatus, examinationRefNo, and examinationLibraryReferenceLocked.
+ * Locked-only queries sort directly, while unlocked queries compute draft references across all category
+ * documents first so numbering continues after the highest locked reference.
  *
  * @param {number} caseId
- * @param {{categoryCode?: string, publishedStatus?: string}} filters
+ * @param {{categoryCode?: string, publishedStatus?: string, examinationRefNo?: string, examinationLibraryReferenceLocked?: string}} filters
  * @param {{page: number, pageSize: number}} pagination
  * @param {Object<string, string>[] | undefined} sort
  * @returns {Promise<{
@@ -53,20 +54,45 @@ export const createExaminationLibraryCategories = async (caseId, categoriesData)
  * }>}
  */
 export const getExaminationLibraryDocuments = async (caseId, filters, pagination, sort) => {
-	const documents = await examinationLibraryRepository.getDocuments(caseId, filters);
+	const { examinationLibraryReferenceLocked, publishedStatus, ...baseFilters } = filters;
+	const isLockedOnly = examinationLibraryReferenceLocked === 'true';
+	const isUnlockedOnly = examinationLibraryReferenceLocked === 'false';
 
-	const documentsWithDraftReferences = addDraftExaminationLibraryReferences(documents);
+	/** @type {{categoryCode?: string, publishedStatus?: string, examinationRefNo?: string, examinationLibraryReferenceLocked?: boolean}} */
+	const repoFilters = {
+		...baseFilters,
+		...(isLockedOnly ? { examinationLibraryReferenceLocked: true } : {}),
+		// When fetching unlocked items, keep all category statuses in SQL so locked refs (including unpublished ones) remain visible for draft numbering.
+		...(!isUnlockedOnly && publishedStatus ? { publishedStatus } : {})
+	};
 
-	const sortedDocuments = sort
-		? sortExaminationLibraryDocuments(documentsWithDraftReferences, sort)
-		: documentsWithDraftReferences;
+	const documents = await examinationLibraryRepository.getDocuments(caseId, repoFilters);
+
+	let processedDocuments;
+	if (isLockedOnly) {
+		processedDocuments = sortExaminationLibraryDocuments(documents, sort);
+	} else {
+		const documentsWithDraftReferences = addDraftExaminationLibraryReferences(documents);
+		const filteredDocuments = isUnlockedOnly
+			? documentsWithDraftReferences.filter(
+					(document) =>
+						!document.latestDocumentVersion?.examinationLibraryReferenceLocked &&
+						(!publishedStatus ||
+							document.latestDocumentVersion?.publishedStatus === publishedStatus)
+				)
+			: documentsWithDraftReferences;
+
+		processedDocuments = sort
+			? sortExaminationLibraryDocuments(filteredDocuments, sort)
+			: filteredDocuments;
+	}
 
 	const startIndex = (pagination.page - 1) * pagination.pageSize;
 	const endIndex = startIndex + pagination.pageSize;
 
 	return {
-		count: sortedDocuments.length,
-		items: sortedDocuments.slice(startIndex, endIndex)
+		count: processedDocuments.length,
+		items: processedDocuments.slice(startIndex, endIndex)
 	};
 };
 

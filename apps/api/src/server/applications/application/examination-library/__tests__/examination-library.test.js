@@ -407,6 +407,162 @@ describe('Examination Library Routes', () => {
 
 			expect(newDocument.latestDocumentVersion.draftExaminationLibraryReference).toBe('APP-013');
 		});
+
+		it('should filter by examinationLibraryReferenceLocked=true in the database query', async () => {
+			databaseConnector.document.findMany.mockResolvedValue([
+				{
+					guid: 'locked',
+					latestDocumentVersion: {
+						examinationRefNo: 'APP-001',
+						examinationLibraryReferenceLocked: true,
+						ExaminationLibraryCategory: { categoryCode: 'APP' }
+					}
+				}
+			]);
+
+			const response = await request.get(
+				`/applications/${caseId}/examination-library/documents?categoryCode=APP&examinationLibraryReferenceLocked=true`
+			);
+
+			expect(response.status).toBe(200);
+			expect(response.body.itemCount).toBe(1);
+			expect(databaseConnector.document.findMany).toHaveBeenCalledWith({
+				where: {
+					caseId,
+					latestDocumentVersion: {
+						examinationLibraryCategoryId: { not: null },
+						ExaminationLibraryCategory: { categoryCode: 'APP' },
+						examinationLibraryReferenceLocked: true
+					}
+				},
+				include: {
+					latestDocumentVersion: {
+						include: {
+							ExaminationLibraryCategory: true
+						}
+					}
+				}
+			});
+		});
+
+		it('should filter to unlocked items after computing draft references when examinationLibraryReferenceLocked=false', async () => {
+			databaseConnector.document.findMany.mockResolvedValue([
+				{
+					guid: 'locked',
+					latestDocumentVersion: {
+						examinationRefNo: 'APP-012',
+						examinationLibraryReferenceLocked: true,
+						ExaminationLibraryCategory: { categoryCode: 'APP' }
+					}
+				},
+				{
+					guid: 'waiting',
+					latestDocumentVersion: {
+						typeOfParty: 'Applicant',
+						author: 'Applicant',
+						description: 'Waiting document',
+						examinationRefNo: null,
+						examinationLibraryReferenceLocked: false,
+						ExaminationLibraryCategory: { categoryCode: 'APP' }
+					}
+				}
+			]);
+
+			const response = await request.get(
+				`/applications/${caseId}/examination-library/documents?categoryCode=APP&examinationLibraryReferenceLocked=false`
+			);
+
+			expect(response.status).toBe(200);
+			expect(response.body.itemCount).toBe(1);
+			expect(response.body.items).toHaveLength(1);
+			expect(response.body.items[0].guid).toBe('waiting');
+			expect(response.body.items[0].latestDocumentVersion.draftExaminationLibraryReference).toBe(
+				'APP-013'
+			);
+			expect(databaseConnector.document.findMany).toHaveBeenCalledWith({
+				where: {
+					caseId,
+					latestDocumentVersion: {
+						examinationLibraryCategoryId: { not: null },
+						ExaminationLibraryCategory: { categoryCode: 'APP' }
+					}
+				},
+				include: {
+					latestDocumentVersion: {
+						include: {
+							ExaminationLibraryCategory: true
+						}
+					}
+				}
+			});
+		});
+
+		it('should return 400 when examinationLibraryReferenceLocked has an invalid value', async () => {
+			const response = await request.get(
+				`/applications/${caseId}/examination-library/documents?examinationLibraryReferenceLocked=invalid`
+			);
+
+			expect(response.status).toBe(400);
+		});
+
+		it('should keep locked unpublished refs for draft numbering when filtering unlocked published items', async () => {
+			databaseConnector.document.findMany.mockResolvedValue([
+				{
+					guid: 'locked-unpublished',
+					latestDocumentVersion: {
+						publishedStatus: 'unpublished',
+						examinationRefNo: 'APP-005',
+						examinationLibraryReferenceLocked: true,
+						ExaminationLibraryCategory: { categoryCode: 'APP' }
+					}
+				},
+				{
+					guid: 'waiting-not-checked',
+					latestDocumentVersion: {
+						publishedStatus: 'not_checked',
+						examinationRefNo: null,
+						examinationLibraryReferenceLocked: false,
+						ExaminationLibraryCategory: { categoryCode: 'APP' }
+					}
+				},
+				{
+					guid: 'waiting-published',
+					latestDocumentVersion: {
+						publishedStatus: 'published',
+						examinationRefNo: null,
+						examinationLibraryReferenceLocked: false,
+						ExaminationLibraryCategory: { categoryCode: 'APP' }
+					}
+				}
+			]);
+
+			const response = await request.get(
+				`/applications/${caseId}/examination-library/documents?categoryCode=APP&publishedStatus=published&examinationLibraryReferenceLocked=false`
+			);
+
+			expect(response.status).toBe(200);
+			expect(response.body.itemCount).toBe(1);
+			expect(response.body.items[0].guid).toBe('waiting-published');
+			expect(response.body.items[0].latestDocumentVersion.draftExaminationLibraryReference).toBe(
+				'APP-007'
+			);
+			expect(databaseConnector.document.findMany).toHaveBeenCalledWith({
+				where: {
+					caseId,
+					latestDocumentVersion: {
+						examinationLibraryCategoryId: { not: null },
+						ExaminationLibraryCategory: { categoryCode: 'APP' }
+					}
+				},
+				include: {
+					latestDocumentVersion: {
+						include: {
+							ExaminationLibraryCategory: true
+						}
+					}
+				}
+			});
+		});
 	});
 
 	describe('GET /applications/:id/examination-library/documents/:documentGuid/draft-reference', () => {
