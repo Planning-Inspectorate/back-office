@@ -1,6 +1,10 @@
 // @ts-nocheck
 import { jest, expect } from '@jest/globals';
+import * as htmlparser2 from 'htmlparser2';
 import { mockSendEvents as sendEvents } from '#utils/schema-test-utils.js';
+
+// Jest 29 CJS require() cannot load ESM htmlparser2 v12+ used by sanitize-html
+jest.mock('htmlparser2', () => htmlparser2);
 
 const mockCaseFindUnique = jest.fn().mockResolvedValue({});
 const mockCaseUpdate = jest.fn().mockResolvedValue({});

@@ -1,6 +1,10 @@
 // Install mocks for third-party integration
 import './testing/app/mocks/msal.js';
 import { jest } from '@jest/globals';
+import * as htmlparser2 from 'htmlparser2';
+
+// Jest 29 CJS require() cannot load ESM htmlparser2 v12+ used by sanitize-html
+jest.mock('htmlparser2', () => htmlparser2);
 
 jest.unstable_mockModule('@pins/blob-storage-client', () => ({
 	BlobStorageClient: jest.fn().mockReturnValue({})
