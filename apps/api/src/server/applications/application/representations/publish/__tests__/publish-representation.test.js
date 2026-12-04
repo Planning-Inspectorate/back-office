@@ -473,6 +473,27 @@ describe('Publish Representations', () => {
 					unpublishedUpdates: false
 				}
 			});
+
+			const sentRepEvents = batchSendEvents.mock.calls[0][1];
+			expect(sentRepEvents).toEqual(
+				expect.arrayContaining([
+					expect.objectContaining({
+						representationId: 102,
+						examinationLibraryRef: 'RR-010',
+						status: 'published'
+					}),
+					expect.objectContaining({
+						representationId: 101,
+						examinationLibraryRef: 'RR-011',
+						status: 'published'
+					}),
+					expect.objectContaining({
+						representationId: 103,
+						examinationLibraryRef: 'RR-004',
+						status: 'published'
+					})
+				])
+			);
 		});
 	});
 });
