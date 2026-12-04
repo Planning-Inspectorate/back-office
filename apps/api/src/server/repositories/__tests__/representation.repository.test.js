@@ -883,4 +883,81 @@ describe('Representation repository', () => {
 			expect(console.info).toHaveBeenCalledWith('updated representations from range 0 - 100');
 		});
 	});
+
+	describe('getExistingExaminationLibraryRefsByCaseId', () => {
+		it('queries only non-null examinationLibraryRefNo values for the case', async () => {
+			const mockRefs = [{ examinationLibraryRefNo: 'RR-001' }];
+			databaseConnector.representation.findMany.mockResolvedValue(mockRefs);
+
+			const result = await representationRepository.getExistingExaminationLibraryRefsByCaseId(1);
+
+			expect(result).toEqual(mockRefs);
+			expect(databaseConnector.representation.findMany).toHaveBeenCalledWith({
+				where: {
+					caseId: 1,
+					examinationLibraryRefNo: { not: null }
+				},
+				select: {
+					examinationLibraryRefNo: true
+				}
+			});
+		});
+	});
+
+	describe('setRepresentationsAsPublished', () => {
+		const mockActionBy = 'test-user';
+		const mockDate = new Date('2023-05-11T10:00:00.000Z');
+
+		beforeEach(() => {
+			jest.useFakeTimers();
+			jest.setSystemTime(mockDate);
+			databaseConnector.$transaction.mockImplementation(async (transactionCallback) =>
+				transactionCallback(databaseConnector)
+			);
+		});
+
+		afterEach(() => {
+			jest.useRealTimers();
+		});
+
+		it('persists newly assigned examinationLibraryRefNo per representation and keeps existing refs untouched', async () => {
+			const representations = [
+				{ id: 1, status: 'VALID', examinationLibraryRefNo: 'RR-001' },
+				{ id: 2, status: 'PUBLISHED', examinationLibraryRefNo: 'RR-002' }
+			];
+
+			await representationRepository.setRepresentationsAsPublished(
+				representations,
+				mockActionBy,
+				new Set([1])
+			);
+
+			expect(databaseConnector.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+				timeout: 30000
+			});
+			expect(databaseConnector.representation.update).toHaveBeenCalledWith({
+				where: { id: 1 },
+				data: {
+					status: 'PUBLISHED',
+					examinationLibraryRefNo: 'RR-001'
+				}
+			});
+			expect(databaseConnector.representation.updateMany).toHaveBeenCalledWith({
+				where: { id: { in: [2] } },
+				data: { unpublishedUpdates: false }
+			});
+			expect(databaseConnector.representationAction.createMany).toHaveBeenCalledWith({
+				data: [
+					{
+						representationId: 1,
+						previousStatus: 'VALID',
+						type: 'STATUS',
+						status: 'PUBLISHED',
+						actionBy: mockActionBy,
+						actionDate: mockDate
+					}
+				]
+			});
+		});
+	});
 });
