@@ -133,6 +133,7 @@ describe('applications examination library publish controller', () => {
 			nock('http://test/')
 				.get('/applications/123/examination-library/documents')
 				.query((query) => query.categoryCode === 'APP' && !query.publishedStatus)
+				.times(2)
 				.reply(200, mockEmptyDocs);
 
 			await getExaminationLibraryPublish(req, res);
@@ -179,8 +180,23 @@ describe('applications examination library publish controller', () => {
 			// Subsequent call from getExaminationLibrarySectionData (categoriesResponse is reused)
 			nock('http://test/')
 				.get('/applications/123/examination-library/documents')
-				.query((query) => query.categoryCode === 'APP' && !query.publishedStatus)
+				.query(
+					(query) =>
+						query.categoryCode === 'APP' &&
+						!query.publishedStatus &&
+						query.examinationLibraryReferenceLocked === 'true'
+				)
 				.reply(200, mockAllDocs);
+
+			nock('http://test/')
+				.get('/applications/123/examination-library/documents')
+				.query(
+					(query) =>
+						query.categoryCode === 'APP' &&
+						!query.publishedStatus &&
+						query.examinationLibraryReferenceLocked === 'false'
+				)
+				.reply(200, { page: 1, pageSize: 1, pageCount: 1, itemCount: 0, items: [] });
 
 			await getExaminationLibraryPublish(req, res);
 
@@ -485,8 +501,23 @@ describe('applications examination library publish controller', () => {
 
 			nock('http://test/')
 				.get('/applications/123/examination-library/documents')
-				.query((query) => query.categoryCode === 'APP' && !query.publishedStatus)
+				.query(
+					(query) =>
+						query.categoryCode === 'APP' &&
+						!query.publishedStatus &&
+						query.examinationLibraryReferenceLocked === 'true'
+				)
 				.reply(200, mockLockedDocs);
+
+			nock('http://test/')
+				.get('/applications/123/examination-library/documents')
+				.query(
+					(query) =>
+						query.categoryCode === 'APP' &&
+						!query.publishedStatus &&
+						query.examinationLibraryReferenceLocked === 'false'
+				)
+				.reply(200, { page: 1, pageSize: 1, pageCount: 1, itemCount: 0, items: [] });
 
 			await getExaminationLibraryUpdate(req, res);
 

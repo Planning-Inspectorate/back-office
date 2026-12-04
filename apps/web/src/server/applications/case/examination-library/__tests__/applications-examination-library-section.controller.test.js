@@ -141,7 +141,20 @@ describe('applications examination library section controller', () => {
 
 		it('should use the published status from the query string', async () => {
 			mockCategories();
-			mockDocuments('APP');
+			nock('http://test/')
+				.get(`/applications/${caseId}/examination-library/documents`)
+				.query(
+					(query) =>
+						query.categoryCode === 'APP' && query.examinationLibraryReferenceLocked === 'true'
+				)
+				.reply(200, { ...documentsResponse, itemCount: 0 });
+			nock('http://test/')
+				.get(`/applications/${caseId}/examination-library/documents`)
+				.query(
+					(query) =>
+						query.categoryCode === 'APP' && query.examinationLibraryReferenceLocked === 'false'
+				)
+				.reply(200, { ...documentsResponse, itemCount: 0 });
 
 			const result = await getExaminationLibrarySectionData(caseId, 'application-documents', {
 				published: 'true'
@@ -150,6 +163,170 @@ describe('applications examination library section controller', () => {
 			expect(result.sectionStatus).toEqual('published');
 			expect(result.isPublishedQuery).toEqual(true);
 			expect(nock.isDone()).toBe(true);
+		});
+
+		it('should query locked and waiting items separately when published and check waiting published items when count exceeds slice', async () => {
+			mockCategories([{ ...categories[0], publishedStatus: 'published' }]);
+
+			const lockedRequest = nock('http://test/')
+				.get(`/applications/${caseId}/examination-library/documents`)
+				.query(
+					(query) =>
+						query.categoryCode === 'APP' &&
+						query.examinationLibraryReferenceLocked === 'true' &&
+						query.pageSize === '25'
+				)
+				.reply(200, { page: 1, pageSize: 25, pageCount: 1, itemCount: 2, items: [] });
+
+			const waitingSummaryRequest = nock('http://test/')
+				.get(`/applications/${caseId}/examination-library/documents`)
+				.query(
+					(query) =>
+						query.categoryCode === 'APP' &&
+						query.examinationLibraryReferenceLocked === 'false' &&
+						query.pageSize === '1' &&
+						!query.publishedStatus
+				)
+				.reply(200, {
+					page: 1,
+					pageSize: 1,
+					pageCount: 2,
+					itemCount: 2,
+					items: [
+						{
+							isDeleted: false,
+							latestDocumentVersion: {
+								publishedStatus: 'not_checked',
+								examinationLibraryReferenceLocked: false
+							}
+						}
+					]
+				});
+
+			const waitingPublishedCheckRequest = nock('http://test/')
+				.get(`/applications/${caseId}/examination-library/documents`)
+				.query(
+					(query) =>
+						query.categoryCode === 'APP' &&
+						query.examinationLibraryReferenceLocked === 'false' &&
+						query.publishedStatus === 'published' &&
+						query.pageSize === '1'
+				)
+				.reply(200, { page: 1, pageSize: 1, pageCount: 1, itemCount: 1, items: [] });
+
+			const result = await getExaminationLibrarySectionData(caseId, 'application-documents');
+
+			expect(lockedRequest.isDone()).toBe(true);
+			expect(waitingSummaryRequest.isDone()).toBe(true);
+			expect(waitingPublishedCheckRequest.isDone()).toBe(true);
+			expect(result.hasUpdatesToPublish).toBe(true);
+			expect(result.itemsToggleLink).toEqual({
+				text: 'View items waiting to be added to the examination library (2)',
+				href: `${result.sectionUrl}?view=waiting`
+			});
+		});
+
+		it('should query full waiting page and locked count when ?view=waiting on published category', async () => {
+			mockCategories([{ ...categories[0], publishedStatus: 'published' }]);
+
+			const lockedCountRequest = nock('http://test/')
+				.get(`/applications/${caseId}/examination-library/documents`)
+				.query(
+					(query) =>
+						query.categoryCode === 'APP' &&
+						query.examinationLibraryReferenceLocked === 'true' &&
+						query.pageSize === '1'
+				)
+				.reply(200, { page: 1, pageSize: 1, pageCount: 3, itemCount: 3, items: [] });
+
+			const waitingDocsRequest = nock('http://test/')
+				.get(`/applications/${caseId}/examination-library/documents`)
+				.query(
+					(query) =>
+						query.categoryCode === 'APP' &&
+						query.examinationLibraryReferenceLocked === 'false' &&
+						query.pageSize === '50' &&
+						query.page === '2' &&
+						query.sortBy === 'description' &&
+						!query.publishedStatus
+				)
+				.reply(200, { page: 2, pageSize: 50, pageCount: 2, itemCount: 55, items: [] });
+
+			const waitingPublishedCheckRequest = nock('http://test/')
+				.get(`/applications/${caseId}/examination-library/documents`)
+				.query(
+					(query) =>
+						query.categoryCode === 'APP' &&
+						query.examinationLibraryReferenceLocked === 'false' &&
+						query.publishedStatus === 'published' &&
+						query.pageSize === '1'
+				)
+				.reply(200, { page: 1, pageSize: 1, pageCount: 1, itemCount: 0, items: [] });
+
+			const result = await getExaminationLibrarySectionData(caseId, 'application-documents', {
+				view: 'waiting',
+				sortBy: 'description',
+				pageSize: '50',
+				page: '2'
+			});
+
+			expect(lockedCountRequest.isDone()).toBe(true);
+			expect(waitingDocsRequest.isDone()).toBe(true);
+			expect(waitingPublishedCheckRequest.isDone()).toBe(true);
+			expect(result.itemsToggleLink).toEqual({
+				text: 'View items in the examination library (3)',
+				href: result.sectionUrl
+			});
+			expect(result.documentsResponse.itemCount).toBe(55);
+			expect(result.sectionViewModel.sectionTable.caption).toBe(
+				'Items waiting to be added to the examination library'
+			);
+			expect(result.sectionViewModel.sectionTable.head[0]).toEqual({ text: 'Draft reference' });
+		});
+
+		it('should return itemsToggleLink when unpublished category has waiting items', async () => {
+			const result = await getExaminationLibrarySectionData(
+				caseId,
+				'application-documents',
+				{},
+				{
+					categoriesResponse: [{ ...categories[0], publishedStatus: 'unpublished' }],
+					documentsResponse: { ...documentsResponse, itemCount: 10 },
+					waitingDocumentsResponse: { items: [], itemCount: 2 }
+				}
+			);
+
+			expect(result.itemsToggleLink).toEqual({
+				text: 'View items waiting to be added to the examination library (2)',
+				href: `${result.sectionUrl}?view=waiting`
+			});
+		});
+
+		it('should return null itemsToggleLink when category is in progress or waiting items count is 0', async () => {
+			const inProgressResult = await getExaminationLibrarySectionData(
+				caseId,
+				'application-documents',
+				{},
+				{
+					categoriesResponse: categories,
+					documentsResponse: { ...documentsResponse, itemCount: 0 }
+				}
+			);
+
+			expect(inProgressResult.itemsToggleLink).toBeNull();
+
+			const emptyWaitingResult = await getExaminationLibrarySectionData(
+				caseId,
+				'application-documents',
+				{},
+				{
+					categoriesResponse: [{ ...categories[0], publishedStatus: 'published' }],
+					documentsResponse: { ...documentsResponse, itemCount: 10 },
+					waitingDocumentsResponse: { items: [], itemCount: 0 }
+				}
+			);
+
+			expect(emptyWaitingResult.itemsToggleLink).toBeNull();
 		});
 	});
 });
