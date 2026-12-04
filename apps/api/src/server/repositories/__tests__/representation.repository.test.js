@@ -300,6 +300,7 @@ describe('Representation repository', () => {
 			editedRepresentation: true,
 			editNotes: true,
 			useOfAI: true,
+			examinationLibraryRefNo: true,
 			redactedRepresentation: true,
 			type: true,
 			user: {

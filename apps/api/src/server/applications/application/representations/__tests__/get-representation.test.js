@@ -4,6 +4,7 @@ const { databaseConnector } = await import('#utils/database-connector.js');
 const existingRepresentation = {
 	id: 1,
 	reference: 'BC0110001-2',
+	examinationLibraryRefNo: 'RR-001',
 	status: 'VALID',
 	redacted: true,
 	received: '2023-03-14T14:28:25.704Z',
@@ -27,6 +28,14 @@ describe('Get Application Representation', () => {
 		const response = await request.get('/applications/1/representations/1');
 
 		expect(response.status).toEqual(200);
+		expect(databaseConnector.representation.findUnique).toHaveBeenCalledWith(
+			expect.objectContaining({
+				select: expect.objectContaining({
+					examinationLibraryRefNo: true
+				}),
+				where: { id: 1 }
+			})
+		);
 		expect(response.body).toEqual(existingRepresentation);
 	});
 	it('gets rep with no id', async () => {

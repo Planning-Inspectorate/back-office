@@ -80,6 +80,7 @@ export const getById = async (id) =>
 			editedRepresentation: true,
 			editNotes: true,
 			useOfAI: true,
+			examinationLibraryRefNo: true,
 			redactedRepresentation: true,
 			type: true,
 			user: {
