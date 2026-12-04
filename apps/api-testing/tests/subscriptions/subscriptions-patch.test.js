@@ -58,7 +58,7 @@ describe(`PATCH ${endpoint}`, () => {
 		});
 
 		it('should return an error for subscription not found', async () => {
-			const { body, statusCode } = await patchRequest(faker.random.numeric(10)).patch({
+			const { body, statusCode } = await patchRequest(faker.string.numeric(10)).patch({
 				payload: { endDate: faker.date.future() }
 			});
 

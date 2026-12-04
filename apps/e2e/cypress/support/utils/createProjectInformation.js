@@ -30,8 +30,8 @@ export const projectInformation = (options = {}) => {
 	const projectNameInWelsh = `AutoTest_${now} in Welsh`;
 	const projectDescriptionInWelsh = 'This is project description in Welsh';
 	const projectLocationInWelsh = 'test location in Welsh';
-	const gridRefEasting = faker.random.numeric(6);
-	const gridRefNorthing = faker.random.numeric(6);
+	const gridRefEasting = faker.string.numeric(6);
+	const gridRefNorthing = faker.string.numeric(6);
 	const regions = populateRegions(options);
 	const zoomLevel = faker.helpers.arrayElement(ZOOM_LEVELS);
 	const projectEmail = 'test@projectemail.com';
@@ -48,39 +48,39 @@ export const projectInformation = (options = {}) => {
 	let applicantFullAddress2 = `2 Marsham Street, Home Office, London, ${postcode2}`;
 	const applicantWebsite = 'https://www.google.com';
 	const applicantEmail = `test@projectemail.com`;
-	const applicantPhoneNumber = faker.phone.number('+4479########');
+	const applicantPhoneNumber = faker.helpers.replaceSymbols('+4479########');
 	const defaultPublishedStatus = 'NOT PUBLISHED';
 
 	// K E Y  D A T E S
-	const publishedDate = `Q${faker.datatype.number({
+	const publishedDate = `Q${faker.number.int({
 		min: 1,
 		max: 4
 	})} ${
 		currentYear +
-		faker.datatype.number({
+		faker.number.int({
 			min: 1,
 			max: 10
 		})
 	}`;
 
-	const internalDateDay = faker.datatype
-		.number({
+	const internalDateDay = faker.number
+		.int({
 			min: 1,
 			max: 28
 		})
 		.toString()
 		.padStart(2, '0');
 
-	const internalDateMonth = faker.datatype
-		.number({
+	const internalDateMonth = faker.number
+		.int({
 			min: 1,
 			max: 12
 		})
 		.toString()
 		.padStart(2, '0');
 
-	const internalDateYear = faker.datatype
-		.number({
+	const internalDateYear = faker.number
+		.int({
 			min: new Date().getFullYear() + 1,
 			max: new Date().getFullYear() + 5
 		})

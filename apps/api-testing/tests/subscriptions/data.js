@@ -3,7 +3,7 @@ import { faker } from '@faker-js/faker';
 
 export const generateSubscriptionPayload = (overrides = {}) => {
 	const payload = {
-		caseReference: faker.random.alphaNumeric(5),
+		caseReference: faker.string.alphanumeric(5),
 		emailAddress: faker.internet.email(),
 		subscriptionTypes: faker.helpers.arrayElements([
 			'allUpdates',

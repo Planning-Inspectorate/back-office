@@ -291,7 +291,7 @@ const getRandomFormattedDate = (direction = 'future') => {
 const getRandomQuarterDate = (direction = 'future') => {
 	const year =
 		direction === 'future' ? faker.date.future().getFullYear() : faker.date.past().getFullYear();
-	const quarter = `Q${faker.datatype.number({ min: 1, max: 4 })}`;
+	const quarter = `Q${faker.number.int({ min: 1, max: 4 })}`;
 	return `${quarter} ${year}`;
 };
 
