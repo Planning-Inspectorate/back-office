@@ -9,8 +9,8 @@ import { camelCase, snakeCase } from 'lodash-es';
  * @returns {AccountInfo}
  */
 export function createAccountInfo({
-	homeAccountId = faker.datatype.uuid(),
-	name = `${faker.name.firstName()} ${faker.name.lastName()}`,
+	homeAccountId = faker.string.uuid(),
+	name = `${faker.person.firstName()} ${faker.person.lastName()}`,
 	environment = 'login.planninginspectorate.gov.uk',
 	tenantId = 'PlanningInspectorate',
 	username = snakeCase(name),

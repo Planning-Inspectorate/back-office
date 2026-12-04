@@ -11,17 +11,17 @@ export const timetableItem = () => {
 	const description = `Exam timetable description
   * Exam timetable item`;
 
-	const dayAsInteger = faker.datatype.number({
+	const dayAsInteger = faker.number.int({
 		min: 10,
 		max: 28
 	});
 
-	const monthAsInteger = faker.datatype.number({
+	const monthAsInteger = faker.number.int({
 		min: 1,
 		max: 12
 	});
 
-	const yearAsInteger = faker.datatype.number({
+	const yearAsInteger = faker.number.int({
 		min: currentYear + 1,
 		max: currentYear + 5
 	});
@@ -40,7 +40,7 @@ export const timetableItem = () => {
 	const endDateFullDeadLine = endDate;
 
 	const minutes = '00';
-	const startHourAsInteger = faker.datatype.number({
+	const startHourAsInteger = faker.number.int({
 		min: 1,
 		max: 11
 	});
