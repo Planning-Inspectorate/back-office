@@ -80,6 +80,7 @@ export const getById = async (id) =>
 			editedRepresentation: true,
 			editNotes: true,
 			useOfAI: true,
+			examinationLibraryRefNo: true,
 			redactedRepresentation: true,
 			type: true,
 			user: {
@@ -655,66 +656,122 @@ export const updateApplicationRepresentationStatusById = async (
 };
 
 /**
+ * Returns existing non-null Examination Library reference numbers for a case.
+ * Fetches only the minimal scalar column for performance on large representation sets.
+ * @param {number} caseId
+ * @returns {Promise<Array<{ examinationLibraryRefNo: string | null }>>}
+ */
+export const getExistingExaminationLibraryRefsByCaseId = async (caseId) =>
+	databaseConnector.representation.findMany({
+		where: {
+			caseId,
+			examinationLibraryRefNo: { not: null }
+		},
+		select: {
+			examinationLibraryRefNo: true
+		}
+	});
+
+/**
+ * Updates a group of representations inside a transaction, using bulk updateMany when no
+ * EL reference needs writing and individual updates when newly assigned EL references are present.
+ * @param {import('#database-client').Prisma.TransactionClient} tx
+ * @param {Prisma.RepresentationSelect[]} reps
+ * @param {Set<number>} newlyAssignedRefIds
+ * @param {object} baseData
+ */
+const updateRepresentationStatusGroup = async (tx, reps, newlyAssignedRefIds, baseData) => {
+	if (!reps.length) {
+		return;
+	}
+
+	const withoutNewRefIds = reps
+		.filter((rep) => !newlyAssignedRefIds.has(rep.id))
+		.map((rep) => rep.id);
+	const withNewRef = reps.filter((rep) => newlyAssignedRefIds.has(rep.id));
+
+	if (withoutNewRefIds.length) {
+		await tx.representation.updateMany({
+			where: {
+				id: {
+					in: withoutNewRefIds
+				}
+			},
+			data: baseData
+		});
+	}
+
+	if (withNewRef.length) {
+		await Promise.all(
+			withNewRef.map((rep) =>
+				tx.representation.update({
+					where: { id: rep.id },
+					data: {
+						...baseData,
+						examinationLibraryRefNo: rep.examinationLibraryRefNo
+					}
+				})
+			)
+		);
+	}
+};
+
+/**
  * Sets representations as RELEVANT_REPRESENTATION_STATUS_MAP.PUBLISHED - set status to PUBLISHED for representations that are newly published,
  * and for representations that have previously been PUBLISHED, set unpublishedUpdates to false
  * @param {Prisma.RepresentationSelect[]} representations
  * @param {string} actionBy User performing publish action
+ * @param {Set<number>} [newlyAssignedRefIds] IDs of representations with newly assigned EL reference numbers
  * @returns {Promise<void>}
  */
-export const setRepresentationsAsPublished = async (representations, actionBy) => {
+export const setRepresentationsAsPublished = async (
+	representations,
+	actionBy,
+	newlyAssignedRefIds = new Set()
+) => {
 	const validRepresentations = representations.filter(
 		(rep) => rep.status === RELEVANT_REPRESENTATION_STATUS_MAP.VALID
 	);
-	const previouslyPublishedRepresentationIds = representations
-		.filter((rep) => rep.status === RELEVANT_REPRESENTATION_STATUS_MAP.PUBLISHED)
-		.map((rep) => rep.id);
+	const previouslyPublishedRepresentations = representations.filter(
+		(rep) => rep.status === RELEVANT_REPRESENTATION_STATUS_MAP.PUBLISHED
+	);
 
-	if (!validRepresentations.length && !previouslyPublishedRepresentationIds.length) {
+	if (!validRepresentations.length && !previouslyPublishedRepresentations.length) {
 		return;
 	}
 
-	await databaseConnector.$transaction(async (tx) => {
-		if (validRepresentations.length) {
-			const validRepresentationIds = validRepresentations.map(
-				(representation) => representation.id
-			);
-
-			await tx.representation.updateMany({
-				where: {
-					id: {
-						in: validRepresentationIds
-					}
-				},
-				data: {
+	await databaseConnector.$transaction(
+		async (tx) => {
+			if (validRepresentations.length) {
+				await updateRepresentationStatusGroup(tx, validRepresentations, newlyAssignedRefIds, {
 					status: RELEVANT_REPRESENTATION_STATUS_MAP.PUBLISHED
-				}
-			});
+				});
 
-			await tx.representationAction.createMany({
-				data: validRepresentations.map((representation) => ({
-					representationId: representation.id,
-					previousStatus: representation.status,
-					type: 'STATUS',
-					status: RELEVANT_REPRESENTATION_STATUS_MAP.PUBLISHED,
-					actionBy,
-					actionDate: new Date()
-				}))
-			});
-		}
+				await tx.representationAction.createMany({
+					data: validRepresentations.map((representation) => ({
+						representationId: representation.id,
+						previousStatus: representation.status,
+						type: 'STATUS',
+						status: RELEVANT_REPRESENTATION_STATUS_MAP.PUBLISHED,
+						actionBy,
+						actionDate: new Date()
+					}))
+				});
+			}
 
-		if (previouslyPublishedRepresentationIds.length) {
-			await tx.representation.updateMany({
-				where: {
-					id: {
-						in: previouslyPublishedRepresentationIds
-					}
-				},
-				data: {
+			await updateRepresentationStatusGroup(
+				tx,
+				previouslyPublishedRepresentations,
+				newlyAssignedRefIds,
+				{
 					unpublishedUpdates: false
 				}
-			});
+			);
+		},
+		{
+			timeout: 30000
 		}
-	});
+	);
 };
 
 /**
@@ -722,13 +779,18 @@ export const setRepresentationsAsPublished = async (representations, actionBy) =
  * This is required as there is a limit in prisma for the amount of parameters to update in one go
  * @param {Prisma.RepresentationSelect[]} representations
  * @param {string} actionBy User performing publish action
+ * @param {Set<number>} [newlyAssignedRefIds] IDs of representations with newly assigned EL reference numbers
  * @returns {Promise<void>}
  */
-export const setRepresentationsAsPublishedBatch = async (representations, actionBy) => {
+export const setRepresentationsAsPublishedBatch = async (
+	representations,
+	actionBy,
+	newlyAssignedRefIds = new Set()
+) => {
 	const batchSize = REPRESENTATION_STATUS_UPDATE_BATCH_SIZE;
 	for (let i = 0; i < representations.length; i += batchSize) {
 		const batch = representations.slice(i, i + batchSize);
-		await setRepresentationsAsPublished(batch, actionBy);
+		await setRepresentationsAsPublished(batch, actionBy, newlyAssignedRefIds);
 		console.info(`updated representations from range ${i} - ${i + batch.length}`);
 	}
 };
