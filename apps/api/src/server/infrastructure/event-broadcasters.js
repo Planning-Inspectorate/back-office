@@ -113,6 +113,22 @@ export const broadcastNsipProjectEvent = async (project, eventType, options = {}
 };
 
 /**
+ * Broadcast events for multiple NSIP project entities
+ *
+ * @param projects
+ * @param {EventType} eventType
+ */
+export const broadcastNsipProjectEventBatch = async (projects, eventType) => {
+	const nsipProjectsPayload = projects.map((project) => buildNsipProjectPayload(project));
+
+	try {
+		await batchSendEvents(NSIP_PROJECT, nsipProjectsPayload, eventType);
+	} catch (error) {
+		logger.error({ error: error.message }, 'Blocked sending event for projects');
+	}
+};
+
+/**
  * Broadcast events for an NSIP Document, works for single events or an array of docs
  *
  * @param {DocumentVersionWithDocumentAndFolder | DocumentVersionWithDocumentAndFolder[]} documents

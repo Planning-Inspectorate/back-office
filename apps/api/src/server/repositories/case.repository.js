@@ -718,3 +718,42 @@ const assignApplicationReference = (id) => {
 
 	return databaseConnector.$executeRawUnsafe(formattedSqlQuery);
 };
+
+/**
+ *
+ * @param {Array} caseReferencesArray
+ * @param {string} includeUnpublishedChanges
+ * @returns {import('#database-client').PrismaPromise<import('@pins/applications.api').Schema.Case[] | null>}
+ */
+export const getCasesForBroadcast = async (caseReferencesArray, includeUnpublishedChanges) => {
+	const whereClause = {};
+
+	if (caseReferencesArray.length) {
+		whereClause.reference = { in: caseReferencesArray };
+	}
+
+	if (includeUnpublishedChanges !== 'true') {
+		whereClause.hasUnpublishedChanges = false;
+	}
+
+	const results = await databaseConnector.case.findMany({
+		where: whereClause,
+		include: {
+			ApplicationDetails: {
+				include: {
+					subSector: { include: { sector: true } },
+					zoomLevel: true,
+					regions: { include: { region: true } }
+				}
+			},
+			CaseStatus: { where: { valid: true } },
+			CasePublishedState: { orderBy: { createdAt: 'desc' } },
+			gridReference: true,
+			ProjectTeam: { orderBy: { createdAt: 'desc' } },
+			invoice: { orderBy: { createdAt: 'desc' } },
+			meeting: { orderBy: { createdAt: 'desc' } }
+		}
+	});
+
+	return results.filter((result) => result.CasePublishedState[0]?.isPublished === true);
+};

@@ -10,6 +10,7 @@ import {
 	getById,
 	getByRef,
 	updateApplicationStatusAndDataById,
+	getCasesForBroadcast,
 	buildTrainingCasesWhereClause,
 	whereNotGeneralS51AdviceCase
 } from '../case.repository.js';
@@ -351,6 +352,213 @@ describe('Case Repository', () => {
 			);
 
 			expect(result).toEqual(mockCase);
+		});
+	});
+
+	describe('getCasesForBroadcast', () => {
+		const includeClause = {
+			ApplicationDetails: {
+				include: {
+					subSector: { include: { sector: true } },
+					zoomLevel: true,
+					regions: { include: { region: true } }
+				}
+			},
+			CaseStatus: { where: { valid: true } },
+			CasePublishedState: { orderBy: { createdAt: 'desc' } },
+			gridReference: true,
+			ProjectTeam: { orderBy: { createdAt: 'desc' } },
+			invoice: { orderBy: { createdAt: 'desc' } },
+			meeting: { orderBy: { createdAt: 'desc' } }
+		};
+
+		const mockCaseOne = {
+			reference: 'BC0110001',
+			hasUnpublishedChanges: false,
+			ApplicationDetails: {
+				subSector: { sector: {} },
+				zoomLevel: {},
+				regions: []
+			},
+			CaseStatus: [],
+			CasePublishedState: [{ isPublished: true }],
+			gridReference: {},
+			ProjectTeam: [],
+			meeting: [],
+			invoice: []
+		};
+
+		const mockCaseTwo = {
+			...mockCaseOne,
+			reference: 'BC0110002',
+			hasUnpublishedChanges: true
+		};
+
+		const mockCaseThree = {
+			...mockCaseOne,
+			reference: 'BC0110003'
+		};
+
+		const mockCaseFour = {
+			...mockCaseOne,
+			reference: 'BC0110004',
+			hasUnpublishedChanges: true
+		};
+
+		const mockCaseFive = {
+			...mockCaseOne,
+			reference: 'BC0110005',
+			CasePublishedState: [{ isPublished: false }]
+		};
+
+		it('should not return unpublished cases', async () => {
+			const caseReferencesArray = ['BC0110005'];
+			const includeUnpublishedChanges = 'false';
+
+			databaseConnector.case.findMany.mockResolvedValue([]);
+
+			const result = await getCasesForBroadcast(caseReferencesArray, includeUnpublishedChanges);
+
+			expect(databaseConnector.case.findMany).toHaveBeenCalledWith({
+				where: {
+					reference: { in: ['BC0110005'] },
+					hasUnpublishedChanges: false
+				},
+				include: includeClause
+			});
+
+			expect(result).toEqual([]);
+		});
+
+		describe('when includeUnpublishedChanges is set to true', () => {
+			describe('when case references are passed in', () => {
+				it('should return the corresponding published cases including those with unpublished changes', async () => {
+					const caseReferencesArray = ['BC0110003', 'BC0110004'];
+					const includeUnpublishedChanges = 'true';
+
+					databaseConnector.case.findMany.mockResolvedValue([mockCaseThree, mockCaseFour]);
+
+					const result = await getCasesForBroadcast(caseReferencesArray, includeUnpublishedChanges);
+
+					expect(databaseConnector.case.findMany).toHaveBeenCalledWith({
+						where: {
+							reference: { in: ['BC0110003', 'BC0110004'] }
+						},
+						include: includeClause
+					});
+
+					expect(result).toEqual([mockCaseThree, mockCaseFour]);
+				});
+			});
+
+			describe('when NO case references are passed in', () => {
+				it('should return all published cases including those with unpublished changes', async () => {
+					const caseReferencesArray = [];
+					const includeUnpublishedChanges = 'true';
+
+					databaseConnector.case.findMany.mockResolvedValue([
+						mockCaseOne,
+						mockCaseTwo,
+						mockCaseThree,
+						mockCaseFour
+					]);
+
+					const result = await getCasesForBroadcast(caseReferencesArray, includeUnpublishedChanges);
+
+					expect(databaseConnector.case.findMany).toHaveBeenCalledWith({
+						where: {},
+						include: includeClause
+					});
+
+					expect(result).toEqual([mockCaseOne, mockCaseTwo, mockCaseThree, mockCaseFour]);
+				});
+			});
+		});
+
+		describe('when includeUnpublishedChanges is set to false', () => {
+			describe('when case references are passed in', () => {
+				it('should return the corresponding published cases that have NO unpublished changes', async () => {
+					const caseReferencesArray = ['BC0110003', 'BC0110004'];
+					const includeUnpublishedChanges = 'false';
+
+					databaseConnector.case.findMany.mockResolvedValue([mockCaseThree]);
+
+					const result = await getCasesForBroadcast(caseReferencesArray, includeUnpublishedChanges);
+
+					expect(databaseConnector.case.findMany).toHaveBeenCalledWith({
+						where: {
+							reference: { in: ['BC0110003', 'BC0110004'] },
+							hasUnpublishedChanges: false
+						},
+						include: includeClause
+					});
+
+					expect(result).toEqual([mockCaseThree]);
+				});
+			});
+
+			describe('when NO case references are passed in', () => {
+				it('should return all published cases that have NO unpublished changes', async () => {
+					const caseReferencesArray = [];
+					const includeUnpublishedChanges = 'false';
+
+					databaseConnector.case.findMany.mockResolvedValue([mockCaseOne, mockCaseThree]);
+
+					const result = await getCasesForBroadcast(caseReferencesArray, includeUnpublishedChanges);
+
+					expect(databaseConnector.case.findMany).toHaveBeenCalledWith({
+						where: {
+							hasUnpublishedChanges: false
+						},
+						include: includeClause
+					});
+
+					expect(result).toEqual([mockCaseOne, mockCaseThree]);
+				});
+			});
+		});
+
+		describe('when includeUnpublishedChanges is undefined', () => {
+			describe('when case references are passed in', () => {
+				it('should return the corresponding published cases that have NO unpublished changes', async () => {
+					const caseReferencesArray = ['BC0110003', 'BC0110004'];
+					const includeUnpublishedChanges = undefined;
+
+					databaseConnector.case.findMany.mockResolvedValue([mockCaseThree]);
+
+					const result = await getCasesForBroadcast(caseReferencesArray, includeUnpublishedChanges);
+
+					expect(databaseConnector.case.findMany).toHaveBeenCalledWith({
+						where: {
+							reference: { in: ['BC0110003', 'BC0110004'] },
+							hasUnpublishedChanges: false
+						},
+						include: includeClause
+					});
+
+					expect(result).toEqual([mockCaseThree]);
+				});
+			});
+
+			describe('when NO case references are passed in', () => {
+				it('should return all published cases that have NO unpublished changes', async () => {
+					const caseReferencesArray = [];
+					const includeUnpublishedChanges = undefined;
+
+					databaseConnector.case.findMany.mockResolvedValue([mockCaseOne, mockCaseThree]);
+
+					const result = await getCasesForBroadcast(caseReferencesArray, includeUnpublishedChanges);
+
+					expect(databaseConnector.case.findMany).toHaveBeenCalledWith({
+						where: {
+							hasUnpublishedChanges: false
+						},
+						include: includeClause
+					});
+
+					expect(result).toEqual([mockCaseOne, mockCaseThree]);
+				});
+			});
 		});
 	});
 });

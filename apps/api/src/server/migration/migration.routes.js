@@ -13,6 +13,7 @@ import {
 	historicalGisBoundaryMigrationInsert,
 	historicalGisBoundaryMigrationPublish
 } from './migrators/historical-gis-boundary.controller.js';
+import { broadcastCases } from './migrators/case-broadcast.controller.js';
 
 const router = createRouter();
 
@@ -179,6 +180,47 @@ router.post(
 		}
 	*/
 	asyncHandler(spreadsheetCaseDataMigration)
+);
+
+router.post(
+	'/case-broadcast',
+	/*
+		#swagger.tags = [ 'Migration']
+		#swagger.path = '/migration/case-broadcast'
+		#swagger.description = 'Broadcast data for published cases'
+		#swagger.parameters['caseReferences'] = {
+			in: 'query',
+			type: 'string',
+			required: false,
+		}
+		#swagger.parameters['includeUnpublishedChanges'] = {
+			in: 'query',
+			type: 'boolean',
+			required: false,
+		}
+		#swagger.parameters['x-service-name'] = {
+			in: 'header',
+			type: 'string',
+			description: 'Service name header',
+			default: 'swagger'
+		}
+		#swagger.parameters['x-api-key'] = {
+			in: 'header',
+			type: 'string',
+			description: 'API key header',
+			default: '123'
+		}
+		#swagger.responses[404] = {
+			description: 'No case data found'
+		}
+		#swagger.responses[200] = {
+			description: 'Broadcast successful'
+		}
+		#swagger.responses[500] = {
+			description: 'Broadcast failed'
+		}
+	 */
+	asyncHandler(broadcastCases)
 );
 
 router.post(
@@ -355,7 +397,7 @@ router.post(
 );
 
 // takes caseReference array as query parameter
-// returns the BO data for cases includng project, serviceUsers, documents, s51Advice, representations, examTimetables
+// returns the BO data for cases including project, serviceUsers, documents, s51Advice, representations, examTimetables
 router.get(
 	'/validate',
 	/*
