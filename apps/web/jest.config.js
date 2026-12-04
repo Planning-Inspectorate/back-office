@@ -12,6 +12,7 @@ const toastUiRequirePath = require.resolve('@toast-ui/editor');
 
 export default {
 	setupFiles: ['<rootDir>/setup-tests.js'],
+	setupFilesAfterEnv: ['<rootDir>/testing/app/mocks/nock-cleanup.js'],
 	transform: {},
 	moduleNameMapper: {
 		'^uuid$': 'uuid',

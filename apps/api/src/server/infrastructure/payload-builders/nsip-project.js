@@ -109,7 +109,8 @@ const mapApplicationDetails = (projectEntity) => {
 		essentialFastTrackComponents: appDetails?.essentialFastTrackComponents,
 		planProcessEvidence: appDetails?.planProcessEvidence,
 		decision: null,
-		estimatedPrelimMeetingDate: appDetails?.estimatedPrelimMeetingDate?.toISOString() ?? null
+		estimatedPrelimMeetingDate: appDetails?.estimatedPrelimMeetingDate?.toISOString() ?? null,
+		dcoStatus: appDetails?.dcoStatus
 	};
 };
 

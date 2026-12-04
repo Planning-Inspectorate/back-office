@@ -16,6 +16,10 @@ export const validateApplicationId = composeMiddleware(
 export const validateGetCategories = composeMiddleware(
 	query('id').optional().isInt().withMessage('Category id must be a valid numerical value').toInt(),
 	query('categoryCode').optional().isString().withMessage('Category code must be a string'),
+	query('includeTimetableDates')
+		.optional()
+		.isBoolean()
+		.withMessage('Include timetable dates must be a boolean'),
 	validationErrorHandler
 );
 
@@ -59,5 +63,14 @@ export const validateCreateCategories = composeMiddleware(
 export const validateGetDocuments = composeMiddleware(
 	query('categoryCode').optional().isString().withMessage('Category code must be a string'),
 	query('publishedStatus').optional().isString().withMessage('Published status must be a string'),
+	validationErrorHandler
+);
+
+export const validateCategoryCode = composeMiddleware(
+	body('categoryCode')
+		.isString()
+		.withMessage('Category code is required and must be a string')
+		.notEmpty()
+		.withMessage('Category code is required and must be a string'),
 	validationErrorHandler
 );

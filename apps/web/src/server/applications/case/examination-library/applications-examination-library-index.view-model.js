@@ -1,5 +1,16 @@
 import { url } from '../../../lib/nunjucks-filters/url.js';
-import { getStatusTagClass, getStatusDisplayName } from '@pins/applications/lib/status-utils.js';
+import {
+	examinationLibrarySections,
+	getCategoryStatusTagClass,
+	getCategoryStatusDisplayName,
+	categoryCodes,
+	DEFAULT_SECTION_STATUS
+} from './examination-library.constants.js';
+import {
+	getCategoryCode,
+	getCategorySlug,
+	getDynamicSectionSlug
+} from './applications-examination-library-utils.js';
 
 /**
  * @typedef {object} ExaminationLibraryItem
@@ -14,140 +25,29 @@ import { getStatusTagClass, getStatusDisplayName } from '@pins/applications/lib/
  * @property {string} heading
  * @property {string} slug
  * @property {ExaminationLibraryItem[]} items
- */
-
-/**
- * @typedef {object} ExaminationLibraryDynamicSection
- * @property {string} slug
- * @property {ExaminationLibraryItem[]} items
+ * @property {string[]} tableHeaders
  */
 
 /**
  * @typedef {object} SectionStatus
  * @property {string} slug
- * @property {import('@pins/applications/lib/status-utils.js').ApplicationStatus} status
+ * @property {string} status
  */
-
-/** @type {ExaminationLibrarySection[]} */
-export const examinationLibrarySections = [
-	{
-		index: 1,
-		heading: 'Application documents',
-		slug: 'application-documents',
-		items: [
-			{
-				title: 'Application documents',
-				hint: 'Any amended versions accepted before or at the Preliminary Meeting should be saved as Additional Submissions.',
-				href: 'application-documents'
-			}
-		]
-	},
-	{
-		index: 2,
-		heading: 'Adequacy of consultation responses',
-		slug: 'adequacy-of-consultation-responses',
-		items: [
-			{
-				title: 'Adequacy of consultation responses',
-				href: 'adequacy-of-consultation-responses'
-			}
-		]
-	},
-	{
-		index: 3,
-		heading: 'Relevant representations (registration comments)',
-		slug: 'relevant-representations',
-		items: [
-			{
-				title: 'Relevant representations',
-				href: 'relevant-representations'
-			}
-		]
-	},
-	{
-		index: 4,
-		heading: 'Procedural decisions and notifications from Examining Authority',
-		slug: 'procedural-decisions',
-		items: [
-			{
-				title: 'Procedural decisions and notifications from Examining Authority',
-				hint: "Includes Examining Authority's written questions, event notifications and procedural decisions on the examination.",
-				href: 'procedural-decisions'
-			}
-		]
-	},
-	{
-		index: 5,
-		heading: 'Change requests',
-		slug: 'change-requests',
-		items: []
-	},
-	{
-		index: 6,
-		heading: 'Additional submissions',
-		slug: 'additional-submissions',
-		items: [
-			{
-				title: 'Additional submissions',
-				hint: 'Includes anything accepted at the discretion of the Examining Authority outside of a formal deadline.',
-				href: 'additional-submissions'
-			}
-		]
-	},
-	{
-		index: 7,
-		heading: 'Events and hearings',
-		slug: 'events-and-hearings',
-		items: []
-	},
-	{
-		index: 8,
-		heading: 'Procedural deadlines',
-		slug: 'procedural-deadlines',
-		items: []
-	},
-	{
-		index: 9,
-		heading: 'Deadlines',
-		slug: 'deadlines',
-		items: []
-	},
-	{
-		index: 10,
-		heading: 'Other documents',
-		slug: 'other-documents',
-		items: [
-			{
-				title: 'Other documents',
-				hint: 'Includes s127/131/138 information, s56, s58 and s59 certificates, and transboundary documents.',
-				href: 'other-documents'
-			}
-		]
-	}
-];
 
 /**
- * Merge static sections with any dynamic overrides, then sort by index
- *
- * @param {ExaminationLibrarySection[]} staticSections
- * @param {ExaminationLibraryDynamicSection[]} dynamicSections
- * @returns {ExaminationLibrarySection[]}
+ * @typedef {object} ExaminationLibraryCategory
+ * @property {string} categoryCode
+ * @property {string} categoryName
+ * @property {string} publishedStatus
+ * @property {string} source
  */
-export const mergeSections = (staticSections, dynamicSections) => {
-	return staticSections
-		.map((section) => {
-			const dynamicOverride = dynamicSections.find((ds) => ds.slug === section.slug);
-			return dynamicOverride ? { ...section, items: dynamicOverride.items } : section;
-		})
-		.sort((a, b) => a.index - b.index);
-};
 
 /**
  * Map a single examination library item to its view model representation
  *
  * @param {ExaminationLibraryItem} item
  * @param {number} caseId
- * @param {import('@pins/applications/lib/status-utils.js').ApplicationStatus | undefined} sectionStatus
+ * @param {string} [sectionStatus]
  * @returns {object}
  */
 export const mapItemToViewModel = (item, caseId, sectionStatus) => ({
@@ -159,8 +59,8 @@ export const mapItemToViewModel = (item, caseId, sectionStatus) => ({
 	...(sectionStatus && {
 		status: {
 			tag: {
-				text: getStatusDisplayName(sectionStatus),
-				classes: getStatusTagClass(sectionStatus)
+				text: getCategoryStatusDisplayName(sectionStatus),
+				classes: `${getCategoryStatusTagClass(sectionStatus)} single-line`
 			}
 		}
 	})
@@ -171,33 +71,58 @@ export const mapItemToViewModel = (item, caseId, sectionStatus) => ({
  *
  * @param {ExaminationLibrarySection} section
  * @param {number} caseId
- * @param {Map<string, import('@pins/applications/lib/status-utils.js').ApplicationStatus>} statusByCode
+ * @param {Map<string, string>} statusByHref
  * @returns {object}
  */
-export const mapSectionToViewModel = (section, caseId, statusByCode) => {
-	const sectionStatus = statusByCode.get(section.slug);
-
-	return {
-		heading: section.heading,
-		slug: section.slug,
-		items: section.items.map((item) => mapItemToViewModel(item, caseId, sectionStatus))
-	};
-};
+export const mapSectionToViewModel = (section, caseId, statusByHref) => ({
+	heading: section.heading,
+	slug: section.slug,
+	items: section.items.map((item) => mapItemToViewModel(item, caseId, statusByHref.get(item.href)))
+});
 
 /**
- * @param {{ caseId: number, dynamicSections?: ExaminationLibraryDynamicSection[], sectionStatuses?: SectionStatus[] }} params
+ * @param {{ caseId: number, categories?: ExaminationLibraryCategory[] }} params
  * @returns {{ sections: object[], selectedPageType: string }}
  */
-export const getExaminationLibraryIndexViewModel = ({
-	caseId,
-	dynamicSections = [],
-	sectionStatuses = []
-}) => {
-	const statusByCode = new Map(sectionStatuses.map(({ slug, status }) => [slug, status]));
-	const sections = mergeSections(examinationLibrarySections, dynamicSections);
+export const getExaminationLibraryIndexViewModel = ({ caseId, categories = [] }) => {
+	const statusByHref = new Map();
+	const sections = examinationLibrarySections.map((section) => ({
+		...section,
+		items: [...section.items]
+	}));
+
+	for (const category of categories) {
+		if (category.source === 'TIMETABLE') {
+			const sectionSlug = getDynamicSectionSlug(category.categoryCode);
+
+			if (!sectionSlug) continue;
+
+			const section = sections.find((section) => section.slug === sectionSlug);
+
+			if (!section) continue;
+
+			const itemSlug = getCategorySlug(category.categoryName);
+
+			const href = `${sectionSlug}/${itemSlug}`;
+			section.items.push({
+				title: category.categoryName,
+				href
+			});
+
+			statusByHref.set(href, category.publishedStatus || DEFAULT_SECTION_STATUS);
+		} else {
+			const section = sections.find(
+				(section) => getCategoryCode(section, categoryCodes) === category.categoryCode
+			);
+
+			if (section) {
+				statusByHref.set(section.slug, category.publishedStatus || DEFAULT_SECTION_STATUS);
+			}
+		}
+	}
 
 	return {
 		selectedPageType: 'examination-library',
-		sections: sections.map((section) => mapSectionToViewModel(section, caseId, statusByCode))
+		sections: sections.map((section) => mapSectionToViewModel(section, caseId, statusByHref))
 	};
 };
