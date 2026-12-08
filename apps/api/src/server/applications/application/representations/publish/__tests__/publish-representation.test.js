@@ -3,6 +3,8 @@ import { batchSendEvents } from '#infrastructure/event-batch-broadcaster.js';
 import { jest } from '@jest/globals';
 import { NSIP_REPRESENTATION, SERVICE_USER } from '#infrastructure/topics.js';
 import { buildPayloadEventsForSchema } from '#utils/schema-test-utils.js';
+import { featureFlagClient } from '#utils/feature-flags.js';
+import { assignExaminationLibraryReferences } from '../publish.service.js';
 
 const { databaseConnector } = await import('#utils/database-connector.js');
 
@@ -256,7 +258,17 @@ const expectedServiceUserPayload = buildPayloadEventsForSchema(SERVICE_USER, [
 describe('Publish Representations', () => {
 	jest.useFakeTimers({ doNotFake: ['performance'], now: 1_649_319_144_000 });
 
-	afterEach(() => jest.clearAllMocks());
+	/** @type {import('jest-mock').SpiedFunction<typeof featureFlagClient.isFeatureActive>} */
+	let isFeatureActiveSpy;
+
+	beforeEach(() => {
+		isFeatureActiveSpy = jest.spyOn(featureFlagClient, 'isFeatureActive').mockReturnValue(false);
+	});
+
+	afterEach(() => {
+		isFeatureActiveSpy.mockRestore();
+		jest.clearAllMocks();
+	});
 
 	it('publishes representations with given ids', async () => {
 		databaseConnector.representation.findMany.mockResolvedValue(representations);
@@ -359,5 +371,169 @@ describe('Publish Representations', () => {
 
 		expect(response.status).toEqual(400);
 		expect(response.body.errors).toEqual(expectedError);
+	});
+
+	describe('when idas-607-examination-library feature flag is active', () => {
+		beforeEach(() => {
+			isFeatureActiveSpy.mockImplementation((flag) => flag === 'idas-607-examination-library');
+		});
+
+		it('assigns sequential RR references ordered alphanumerically by IP name (ignoring agent) and persists them', async () => {
+			const repAgentFirstAlphabetically = {
+				...representations[0],
+				id: 101,
+				reference: 'BC0110001-101',
+				status: 'VALID',
+				examinationLibraryRefNo: null,
+				representedType: 'AGENT',
+				represented: {
+					...representations[0].represented,
+					id: 201,
+					organisationName: null,
+					firstName: 'Zara',
+					lastName: 'Young'
+				},
+				representative: {
+					...representations[0].represented,
+					id: 301,
+					organisationName: 'AAA Agent Co',
+					firstName: 'Aaron',
+					lastName: 'Agent'
+				}
+			};
+			const repOrgAlpha = {
+				...representations[1],
+				id: 102,
+				reference: 'BC0110001-102',
+				status: 'VALID',
+				unpublishedUpdates: false,
+				examinationLibraryRefNo: null,
+				representedType: 'ORGANISATION',
+				represented: {
+					...representations[1].represented,
+					id: 202,
+					organisationName: 'Alpha Council',
+					firstName: 'Sam',
+					lastName: 'Smith'
+				},
+				representative: null
+			};
+			const repAlreadyNumbered = {
+				...representations[1],
+				id: 103,
+				reference: 'BC0110001-103',
+				status: 'PUBLISHED',
+				unpublishedUpdates: true,
+				examinationLibraryRefNo: 'RR-004'
+			};
+
+			databaseConnector.representation.findMany
+				.mockResolvedValueOnce([repAgentFirstAlphabetically, repOrgAlpha, repAlreadyNumbered])
+				.mockResolvedValueOnce([
+					{ examinationLibraryRefNo: 'RR-004' },
+					{ examinationLibraryRefNo: 'RR-009' }
+				]);
+			databaseConnector.case.findUnique.mockResolvedValue({ id: 1, reference: 'BC0110001' });
+
+			const response = await request.patch('/applications/1/representations/publish').send({
+				representationIds: [101, 102, 103],
+				actionBy: 'Joe Bloggs'
+			});
+
+			expect(response.status).toEqual(200);
+			expect(response.body).toEqual({ publishedRepIds: [101, 102, 103] });
+
+			expect(databaseConnector.representation.findMany).toHaveBeenNthCalledWith(2, {
+				where: {
+					caseId: 1,
+					examinationLibraryRefNo: { not: null }
+				},
+				select: {
+					examinationLibraryRefNo: true
+				}
+			});
+
+			expect(databaseConnector.representation.update).toHaveBeenCalledWith({
+				where: { id: 102 },
+				data: {
+					status: 'PUBLISHED',
+					examinationLibraryRefNo: 'RR-010'
+				}
+			});
+			expect(databaseConnector.representation.update).toHaveBeenCalledWith({
+				where: { id: 101 },
+				data: {
+					status: 'PUBLISHED',
+					examinationLibraryRefNo: 'RR-011'
+				}
+			});
+			expect(databaseConnector.representation.updateMany).toHaveBeenCalledWith({
+				where: { id: { in: [103] } },
+				data: {
+					unpublishedUpdates: false
+				}
+			});
+
+			const sentRepEvents = batchSendEvents.mock.calls[0][1];
+			expect(sentRepEvents).toEqual(
+				expect.arrayContaining([
+					expect.objectContaining({
+						representationId: 102,
+						examinationLibraryRef: 'RR-010',
+						status: 'published'
+					}),
+					expect.objectContaining({
+						representationId: 101,
+						examinationLibraryRef: 'RR-011',
+						status: 'published'
+					}),
+					expect.objectContaining({
+						representationId: 103,
+						examinationLibraryRef: 'RR-004',
+						status: 'published'
+					})
+				])
+			);
+		});
+	});
+});
+
+describe('assignExaminationLibraryReferences', () => {
+	it('sorts alphanumerically by IP name, continues past 3 digits, and preserves existing refs', () => {
+		const inputReps = [
+			{
+				id: 1,
+				examinationLibraryRefNo: null,
+				represented: { organisationName: 'Zone 10', firstName: 'A', lastName: 'B' }
+			},
+			{
+				id: 2,
+				examinationLibraryRefNo: 'RR-002',
+				represented: { organisationName: 'Alpha', firstName: null, lastName: null }
+			},
+			{
+				id: 3,
+				examinationLibraryRefNo: null,
+				represented: { organisationName: 'Zone 2', firstName: 'C', lastName: 'D' }
+			},
+			{
+				id: 4,
+				examinationLibraryRefNo: null,
+				represented: { organisationName: null, firstName: 'beta', lastName: 'User' }
+			}
+		];
+
+		const { representationsToPublish, newlyAssignedRefIds } = assignExaminationLibraryReferences(
+			inputReps,
+			[{ examinationLibraryRefNo: 'RR-002' }, { examinationLibraryRefNo: 'REP-999' }]
+		);
+
+		expect(newlyAssignedRefIds).toEqual(new Set([1, 3, 4]));
+		expect(representationsToPublish.map((rep) => [rep.id, rep.examinationLibraryRefNo])).toEqual([
+			[1, 'RR-1002'],
+			[2, 'RR-002'],
+			[3, 'RR-1001'],
+			[4, 'RR-1000']
+		]);
 	});
 });
