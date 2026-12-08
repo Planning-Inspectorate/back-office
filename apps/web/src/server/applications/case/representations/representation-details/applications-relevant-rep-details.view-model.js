@@ -1,3 +1,4 @@
+import { featureFlagClient } from '../../../../../common/feature-flags.js';
 import { getSelectedOptionsText } from '../representation/utils/get-selected-options-text.js';
 import { getPageTitles } from './utils/get-page-titles.js';
 import { getPageLinks } from './utils/get-page-links.js';
@@ -6,6 +7,7 @@ import { getOrganisationOrFullname } from './utils/get-organisation-or-fullname.
 import { getRepModePageURLs } from './utils/get-rep-mode-page-urls.js';
 import { getRepresentationExcerpts } from './utils/get-representation-excerpts.js';
 import { getRelevantRepFolder } from './applications-relevant-rep-details.service.js';
+import { repStatusMap } from './utils/representation-status-map.js';
 
 /** @type {Record<string, string>} */
 const aiDeclarationText = {
@@ -29,6 +31,12 @@ export const getRepresentationDetailsViewModel = async (
 	...getPageTitles(representation.status),
 	caseId,
 	representationId,
+	examinationLibraryReference:
+		featureFlagClient.isFeatureActive('idas-607-examination-library') &&
+		representation.status === repStatusMap.published &&
+		representation.examinationLibraryRefNo
+			? representation.examinationLibraryRefNo
+			: null,
 	selectedOptionsText: getSelectedOptionsText(representation),
 	representationExcerpts: getRepresentationExcerpts(representation),
 	representationWorkflowValues: getRepresentationWorkflowValues(representation),

@@ -3,6 +3,7 @@ import { ServiceUser } from '@pins/applications.api/src/database/schema';
 export type Representation = {
 	id: number;
 	reference: string;
+	examinationLibraryRefNo?: string | null;
 	status: string;
 	representedId: number;
 	represented: ServiceUser;

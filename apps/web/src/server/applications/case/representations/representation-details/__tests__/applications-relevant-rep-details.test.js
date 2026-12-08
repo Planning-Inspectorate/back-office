@@ -1,7 +1,9 @@
+import { jest } from '@jest/globals';
 import { parseHtml } from '@pins/platform';
 import nock from 'nock';
 import supertest from 'supertest';
 import { createTestEnvironment } from '../../../../../../../testing/index.js';
+import { featureFlagClient } from '../../../../../../common/feature-flags.js';
 import { representationDetailsFixture } from '../__fixtures__/representation-details.fixture.js';
 
 const { app, installMockApi, teardown } = createTestEnvironment();
@@ -207,6 +209,105 @@ describe('/applications-service/case/1/relevant-representations/1/representation
 				expect(element.innerHTML).not.toContain('Submit for review');
 
 				expect(element.innerHTML).toMatchSnapshot();
+			});
+		});
+
+		describe('and the representation is PUBLISHED with an examination library reference', () => {
+			/** @type {import('jest-mock').SpiedFunction<typeof featureFlagClient.isFeatureActive> | undefined} */
+			let isFeatureActiveSpy;
+
+			afterEach(() => {
+				isFeatureActiveSpy?.mockRestore();
+			});
+
+			it('should render Examination library reference below Reference when feature flag is active', async () => {
+				isFeatureActiveSpy = jest
+					.spyOn(featureFlagClient, 'isFeatureActive')
+					.mockImplementation((flag) => flag === 'idas-607-examination-library');
+
+				nock('http://test/').get('/applications/1').times(2).reply(200, mockCaseReference);
+				nock('http://test/')
+					.get('/applications/1/representations/1')
+					.reply(200, {
+						...representationDetailsFixture,
+						status: 'PUBLISHED',
+						examinationLibraryRefNo: 'RR-001'
+					});
+				nock('http://test/').get('/applications/1/folders').reply(200, mockFolders);
+
+				const response = await request.get(baseUrl);
+				const element = parseHtml(response.text);
+
+				expect(element.innerHTML).toContain('Examination library reference');
+				expect(element.innerHTML).toContain('RR-001');
+				expect(element.innerHTML).toMatch(
+					/Reference<\/dt>[\s\S]*BC0110001-1[\s\S]*Examination library reference<\/dt>[\s\S]*RR-001[\s\S]*Date received<\/dt>/
+				);
+			});
+
+			it('should not render Examination library reference when feature flag is inactive', async () => {
+				isFeatureActiveSpy = jest
+					.spyOn(featureFlagClient, 'isFeatureActive')
+					.mockReturnValue(false);
+
+				nock('http://test/').get('/applications/1').times(2).reply(200, mockCaseReference);
+				nock('http://test/')
+					.get('/applications/1/representations/1')
+					.reply(200, {
+						...representationDetailsFixture,
+						status: 'PUBLISHED',
+						examinationLibraryRefNo: 'RR-001'
+					});
+				nock('http://test/').get('/applications/1/folders').reply(200, mockFolders);
+
+				const response = await request.get(baseUrl);
+				const element = parseHtml(response.text);
+
+				expect(element.innerHTML).not.toContain('Examination library reference');
+				expect(element.innerHTML).not.toContain('RR-001');
+			});
+
+			it('should not render Examination library reference when representation is not PUBLISHED', async () => {
+				isFeatureActiveSpy = jest
+					.spyOn(featureFlagClient, 'isFeatureActive')
+					.mockImplementation((flag) => flag === 'idas-607-examination-library');
+
+				nock('http://test/').get('/applications/1').times(2).reply(200, mockCaseReference);
+				nock('http://test/')
+					.get('/applications/1/representations/1')
+					.reply(200, {
+						...representationDetailsFixture,
+						status: 'UNPUBLISHED',
+						examinationLibraryRefNo: 'RR-001'
+					});
+				nock('http://test/').get('/applications/1/folders').reply(200, mockFolders);
+
+				const response = await request.get(baseUrl);
+				const element = parseHtml(response.text);
+
+				expect(element.innerHTML).not.toContain('Examination library reference');
+				expect(element.innerHTML).not.toContain('RR-001');
+			});
+
+			it('should not render Examination library reference when examinationLibraryRefNo is absent', async () => {
+				isFeatureActiveSpy = jest
+					.spyOn(featureFlagClient, 'isFeatureActive')
+					.mockImplementation((flag) => flag === 'idas-607-examination-library');
+
+				nock('http://test/').get('/applications/1').times(2).reply(200, mockCaseReference);
+				nock('http://test/')
+					.get('/applications/1/representations/1')
+					.reply(200, {
+						...representationDetailsFixture,
+						status: 'PUBLISHED',
+						examinationLibraryRefNo: null
+					});
+				nock('http://test/').get('/applications/1/folders').reply(200, mockFolders);
+
+				const response = await request.get(baseUrl);
+				const element = parseHtml(response.text);
+
+				expect(element.innerHTML).not.toContain('Examination library reference');
 			});
 		});
 
