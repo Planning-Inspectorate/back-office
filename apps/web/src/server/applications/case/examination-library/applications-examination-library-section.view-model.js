@@ -22,13 +22,14 @@ import {
  * Get Examination Library section detail view model.
  *
  * @param {{
- * 	section: ExaminationLibrarySection
+ *   section: ExaminationLibrarySection,
  *   sectionDocuments: Array<any>,
  *   sectionStatus: string,
  *   itemSlug: string,
  *   query: Record<string, any>,
  *   sectionUrl: string,
- *   caseTitle?: string
+ *   caseTitle?: string,
+ *   isWaitingView?: boolean
  * }} params
  * @returns {{
  *   selectedPageType: string,
@@ -48,7 +49,8 @@ export const getExaminationLibrarySectionViewModel = ({
 	itemSlug,
 	query,
 	sectionUrl,
-	caseTitle = ''
+	caseTitle = '',
+	isWaitingView = false
 }) => {
 	if (!section) {
 		return null;
@@ -76,14 +78,15 @@ export const getExaminationLibrarySectionViewModel = ({
 		? `${successBannerHeading}${caseTitle ? ` - ${caseTitle}` : ''} - NSIP applications`
 		: `${item.title}${caseTitle ? ` - ${caseTitle}` : ''} - NSIP applications`;
 
-	const isPublished = sectionStatus === 'published';
+	const isPublished = sectionStatus?.toLowerCase() === 'published';
+	const showFinalReference = isPublished && !isWaitingView;
 
 	// TODO: Table header "Status" should be renamed to "Document status" to distinguish from category status
 	const tableHeaders = section.tableHeaders.map((header) =>
-		header === 'Reference' && !isPublished ? 'Draft reference' : header
+		header === 'Reference' && !showFinalReference ? 'Draft reference' : header
 	);
 
-	const sortLinks = tableSortLinks(query, tableHeaders, sectionUrl, isPublished);
+	const sortLinks = tableSortLinks(query, tableHeaders, sectionUrl, showFinalReference);
 
 	const sectionTableData = buildTable({
 		headers: tableHeaders,
@@ -128,7 +131,9 @@ export const getExaminationLibrarySectionViewModel = ({
 
 			return tableRow;
 		}),
-		caption: 'Items in the examination library'
+		caption: isWaitingView
+			? 'Items waiting to be added to the examination library'
+			: 'Items in the examination library'
 	});
 
 	const sectionTable = {

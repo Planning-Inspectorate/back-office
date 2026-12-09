@@ -273,10 +273,21 @@ describe('Examination Library', () => {
 
 			nock('http://test/')
 				.get('/applications/123/examination-library/documents')
-				.query(true)
+				.query((query) => query.examinationLibraryReferenceLocked === 'true')
 				.reply(200, {
 					page: 1,
 					pageSize: 25,
+					pageCount: 1,
+					itemCount: 0,
+					items: []
+				});
+
+			nock('http://test/')
+				.get('/applications/123/examination-library/documents')
+				.query((query) => query.examinationLibraryReferenceLocked === 'false')
+				.reply(200, {
+					page: 1,
+					pageSize: 1,
 					pageCount: 1,
 					itemCount: 1,
 					items: [
@@ -308,10 +319,21 @@ describe('Examination Library', () => {
 
 			nock('http://test/')
 				.get('/applications/123/examination-library/documents')
-				.query(true)
+				.query((query) => query.examinationLibraryReferenceLocked === 'true')
 				.reply(200, {
 					page: 1,
 					pageSize: 25,
+					pageCount: 1,
+					itemCount: 0,
+					items: []
+				});
+
+			nock('http://test/')
+				.get('/applications/123/examination-library/documents')
+				.query((query) => query.examinationLibraryReferenceLocked === 'false')
+				.reply(200, {
+					page: 1,
+					pageSize: 1,
 					pageCount: 1,
 					itemCount: 1,
 					items: [
@@ -343,6 +365,7 @@ describe('Examination Library', () => {
 			nock('http://test/')
 				.get('/applications/123/examination-library/documents')
 				.query(true)
+				.times(2)
 				.reply(200, {
 					page: 1,
 					pageSize: 25,
@@ -358,41 +381,6 @@ describe('Examination Library', () => {
 			expect(element.innerHTML).toContain('Preview and publish category to library');
 		});
 
-		it('should display "Preview and publish updates to library" button when category is published and has new published documents', async () => {
-			nock.cleanAll();
-			nocks({ appCategoryStatus: 'published', includeDocuments: false });
-
-			nock('http://test/')
-				.get('/applications/123/examination-library/documents')
-				.query(true)
-				.reply(200, {
-					page: 1,
-					pageSize: 25,
-					pageCount: 1,
-					itemCount: 1,
-					items: [
-						{
-							caseId: 123,
-							folderId: 1,
-							isDeleted: false,
-							latestDocumentVersion: {
-								documentGuid: 'doc-1',
-								fileName: 'test.pdf',
-								publishedStatus: 'published',
-								examinationLibraryReferenceLocked: false
-							}
-						}
-					]
-				});
-
-			const response = await request.get(`${baseUrl}/category/application-documents`);
-			const element = parseHtml(response.text);
-
-			expect(response.status).toBe(200);
-			expect(element.innerHTML).toContain('Preview and publish updates to library');
-			expect(element.innerHTML).toContain('/category/application-documents/update');
-		});
-
 		it('should display success banner, published status tag, and page title when ?published=true', async () => {
 			nock.cleanAll();
 			nocks({ appCategoryStatus: 'published', includeDocuments: false });
@@ -400,6 +388,7 @@ describe('Examination Library', () => {
 			nock('http://test/')
 				.get('/applications/123/examination-library/documents')
 				.query(true)
+				.times(2)
 				.reply(200, {
 					page: 1,
 					pageSize: 25,
@@ -429,6 +418,7 @@ describe('Examination Library', () => {
 			nock('http://test/')
 				.get('/applications/123/examination-library/documents')
 				.query(true)
+				.times(2)
 				.reply(200, {
 					page: 1,
 					pageSize: 25,
@@ -449,6 +439,107 @@ describe('Examination Library', () => {
 			expect(response.text).toContain(
 				'<title>Examination library category unpublished - Title CASE/123 - NSIP applications</title>'
 			);
+		});
+
+		it('should display link to view items waiting to be added when category is published', async () => {
+			nock.cleanAll();
+			nocks({ appCategoryStatus: 'published', includeDocuments: false });
+
+			nock('http://test/')
+				.get('/applications/123/examination-library/documents')
+				.query((query) => query.examinationLibraryReferenceLocked === 'true')
+				.reply(200, {
+					page: 1,
+					pageSize: 25,
+					pageCount: 1,
+					itemCount: 3,
+					items: []
+				});
+
+			nock('http://test/')
+				.get('/applications/123/examination-library/documents')
+				.query((query) => query.examinationLibraryReferenceLocked === 'false')
+				.reply(200, {
+					page: 1,
+					pageSize: 1,
+					pageCount: 2,
+					itemCount: 2,
+					items: [
+						{
+							caseId: 123,
+							folderId: 1,
+							isDeleted: false,
+							latestDocumentVersion: {
+								documentGuid: 'waiting-1',
+								publishedStatus: 'published',
+								examinationLibraryReferenceLocked: false
+							}
+						}
+					]
+				});
+
+			const response = await request.get(`${baseUrl}/category/application-documents`);
+			const element = parseHtml(response.text);
+
+			expect(response.status).toBe(200);
+			expect(element.innerHTML).toContain(
+				'View items waiting to be added to the examination library (2)'
+			);
+			expect(element.innerHTML).toContain(`${baseUrl}/category/application-documents?view=waiting`);
+		});
+
+		it('should display waiting items table and switch link when ?view=waiting on published category', async () => {
+			nock.cleanAll();
+			nocks({ appCategoryStatus: 'published', includeDocuments: false });
+
+			nock('http://test/')
+				.get('/applications/123/examination-library/documents')
+				.query((query) => query.examinationLibraryReferenceLocked === 'true')
+				.reply(200, {
+					page: 1,
+					pageSize: 1,
+					pageCount: 3,
+					itemCount: 3,
+					items: []
+				});
+
+			nock('http://test/')
+				.get('/applications/123/examination-library/documents')
+				.query((query) => query.examinationLibraryReferenceLocked === 'false')
+				.reply(200, {
+					page: 1,
+					pageSize: 25,
+					pageCount: 1,
+					itemCount: 1,
+					items: [
+						{
+							caseId: 123,
+							folderId: 1,
+							isDeleted: false,
+							latestDocumentVersion: {
+								documentGuid: 'waiting-doc-1',
+								version: 1,
+								fileName: 'updated-cover-letter.pdf',
+								description: '1.1 Updated Cover letter',
+								mime: 'application/pdf',
+								author: 'Highways England',
+								publishedStatus: 'not_checked',
+								draftExaminationLibraryReference: 'APP-001a',
+								examinationLibraryReferenceLocked: false
+							}
+						}
+					]
+				});
+
+			const response = await request.get(`${baseUrl}/category/application-documents?view=waiting`);
+			const element = parseHtml(response.text);
+
+			expect(response.status).toBe(200);
+			expect(element.innerHTML).toContain('View items in the examination library (3)');
+			expect(element.innerHTML).toContain('Items waiting to be added to the examination library');
+			expect(element.innerHTML).toContain('Draft reference');
+			expect(element.innerHTML).toContain('APP-001a');
+			expect(element.innerHTML).toContain('1.1 Updated Cover letter');
 		});
 	});
 

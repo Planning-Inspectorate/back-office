@@ -57,6 +57,7 @@ export const getExaminationLibraryDocumentsHandler = async (req, res) => {
 	const {
 		categoryCode,
 		examinationRefNo,
+		examinationLibraryReferenceLocked,
 		publishedStatus,
 		page = '1',
 		pageSize = '25',
@@ -75,6 +76,10 @@ export const getExaminationLibraryDocumentsHandler = async (req, res) => {
 
 	if (examinationRefNo) {
 		filters.examinationRefNo = String(examinationRefNo);
+	}
+
+	if (examinationLibraryReferenceLocked !== undefined) {
+		filters.examinationLibraryReferenceLocked = String(examinationLibraryReferenceLocked);
 	}
 
 	const pagination = {
