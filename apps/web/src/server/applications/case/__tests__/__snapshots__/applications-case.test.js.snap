@@ -116,7 +116,7 @@ exports[`Applications case pages Preview and publish page GET /case/123/preview-
                             <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Examination start date</dt>
                                 <dd class="govuk-summary-list__value"></dd>
                             </div>
-                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Deadline for close of Examination</dt>
+                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Statutory deadline for close of examination</dt>
                                 <dd                                 class="govuk-summary-list__value"></dd>
                             </div>
                             <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Examination closing date</dt>
@@ -274,7 +274,7 @@ exports[`Applications case pages Preview and publish page GET /case/123/preview-
                             <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Examination start date</dt>
                                 <dd class="govuk-summary-list__value"></dd>
                             </div>
-                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Deadline for close of Examination</dt>
+                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Statutory deadline for close of examination</dt>
                                 <dd                                 class="govuk-summary-list__value"></dd>
                             </div>
                             <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Examination closing date</dt>

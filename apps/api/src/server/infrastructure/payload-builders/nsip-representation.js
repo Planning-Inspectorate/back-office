@@ -22,7 +22,7 @@ export const buildNsipRepresentationPayload = (representation) => {
 	let nsipRepresentation = {
 		representationId: representation.id,
 		referenceId: representation.reference,
-		examinationLibraryRef: '',
+		examinationLibraryRef: representation.examinationLibraryRefNo ?? '',
 		caseRef: representation.case.reference,
 		caseId: representation.caseId,
 		status: representation.status?.toLowerCase(),

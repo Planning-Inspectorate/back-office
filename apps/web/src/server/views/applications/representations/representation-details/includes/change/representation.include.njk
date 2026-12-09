@@ -11,6 +11,18 @@
     </dd>
   </div>
 
+  {% if examinationLibraryReference %}
+    <div class="govuk-summary-list__row govuk-summary-list__row--no-actions">
+      <dt class="govuk-summary-list__key">
+        Examination library reference
+      </dt>
+
+      <dd class="govuk-summary-list__value">
+        {{ examinationLibraryReference }}
+      </dd>
+    </div>
+  {% endif %}
+
   <div class="govuk-summary-list__row govuk-summary-list__row--no-actions">
     <dt class="govuk-summary-list__key">
       Date received

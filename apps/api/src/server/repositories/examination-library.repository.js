@@ -71,7 +71,7 @@ export const createCategories = (caseId, categoriesData) => {
  * Optionally filter by categoryCode and/or publishedStatus.
  *
  * @param {number} caseId
- * @param {{categoryCode?: string, publishedStatus?: string}} [filters]
+ * @param {{categoryCode?: string, publishedStatus?: string, examinationRefNo?: string, examinationLibraryReferenceLocked?: boolean}} [filters]
  * @returns {import('#database-client').PrismaPromise<import('#database-client').Document[]>}
  */
 export const getDocuments = (caseId, filters = {}) => {
@@ -96,6 +96,10 @@ export const getDocuments = (caseId, filters = {}) => {
 
 	if (filters.examinationRefNo) {
 		versionWhere.examinationRefNo = { not: null };
+	}
+
+	if (filters.examinationLibraryReferenceLocked !== undefined) {
+		versionWhere.examinationLibraryReferenceLocked = filters.examinationLibraryReferenceLocked;
 	}
 
 	return databaseConnector.document.findMany({
