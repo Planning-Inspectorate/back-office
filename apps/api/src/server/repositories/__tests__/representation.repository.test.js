@@ -114,7 +114,7 @@ describe('Representation repository', () => {
 					page: 1,
 					pageSize: 25
 				},
-				{ searchTerm: 'James    Bond' }
+				{ searchTerm: '   James    Bond   ' }
 			);
 			expect(count).toEqual(2);
 			expect(items).toEqual(existingRepresentations);
@@ -122,6 +122,7 @@ describe('Representation repository', () => {
 				caseId: 1,
 				OR: [
 					{ reference: { contains: 'James Bond' } },
+					{ examinationLibraryRefNo: { contains: 'James Bond' } },
 					{ originalRepresentation: { contains: 'James Bond' } },
 					{ editedRepresentation: { contains: 'James Bond' } },
 					{
@@ -154,6 +155,29 @@ describe('Representation repository', () => {
 				take: 25
 			});
 		});
+
+		it.each(['', '   '])(
+			'does not apply search filters for an empty or whitespace-only search term',
+			async (searchTerm) => {
+				databaseConnector.$transaction.mockResolvedValue([2, existingRepresentations]);
+				await representationRepository.getByCaseId(
+					1,
+					{
+						page: 1,
+						pageSize: 25
+					},
+					{ searchTerm }
+				);
+				expect(databaseConnector.representation.count).toHaveBeenCalledWith({
+					where: { caseId: 1 }
+				});
+				expect(databaseConnector.representation.findMany).toHaveBeenCalledWith(
+					expect.objectContaining({
+						where: { caseId: 1 }
+					})
+				);
+			}
+		);
 
 		it('supports filters', async () => {
 			databaseConnector.$transaction.mockResolvedValue([2, existingRepresentations]);
