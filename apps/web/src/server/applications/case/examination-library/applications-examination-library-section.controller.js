@@ -15,13 +15,75 @@ import { url } from '../../../lib/nunjucks-filters/index.js';
  * @typedef {import('./applications-examination-library-utils.js').ExaminationLibrarySectionDocument} ExaminationLibrarySectionDocument
  */
 
+/** @param {ExaminationLibrarySectionDocument} doc */
+const isAwaitingELPublication = (doc) =>
+	!doc?.isDeleted &&
+	doc?.latestDocumentVersion?.publishedStatus?.toLowerCase() === 'published' &&
+	!doc?.latestDocumentVersion?.examinationLibraryReferenceLocked;
+
+/**
+ * Resolve effective Examination Library category status for the section page.
+ *
+ * @param {Array<{ categoryCode: string, publishedStatus?: string }>} categoriesResponse
+ * @param {string} categoryCode
+ * @param {Record<string, any>} query
+ * @returns {string}
+ */
+function resolveSectionStatus(categoriesResponse, categoryCode, query) {
+	if (query.published === 'true') return 'published';
+	if (query.unpublished === 'true') return 'unpublished';
+
+	const matchingCategory = categoriesResponse?.find((c) => c.categoryCode === categoryCode);
+	return matchingCategory?.publishedStatus || DEFAULT_SECTION_STATUS;
+}
+
+/**
+ * Build the toggle link between published EL items and items waiting to be added.
+ *
+ * @param {{
+ *   isPublishedOrUnpublished: boolean,
+ *   isWaitingView: boolean,
+ *   sectionUrl: string,
+ *   publishedItemsCount: number,
+ *   waitingItemsCount: number
+ * }} params
+ * @returns {{ text: string, href: string } | null}
+ */
+function buildAwaitingPublishToggleLink({
+	isPublishedOrUnpublished,
+	isWaitingView,
+	sectionUrl,
+	publishedItemsCount,
+	waitingItemsCount
+}) {
+	if (!isPublishedOrUnpublished) return null;
+
+	if (isWaitingView) {
+		return {
+			text: `View items in the examination library (${publishedItemsCount})`,
+			href: sectionUrl
+		};
+	}
+
+	if (waitingItemsCount > 0) {
+		return {
+			text: `View items waiting to be added to the examination library (${waitingItemsCount})`,
+			href: `${sectionUrl}?view=waiting`
+		};
+	}
+
+	return null;
+}
+
 /**
  * Get Examination Library section data.
+ * Resolves the category and status, fetches locked and waiting items (or all items when in progress),
+ * checks for pending updates, and builds the toggle link and view model.
  *
  * @param {number} caseId
  * @param {string} itemSlug
  * @param {Record<string, any>} [query={}]
- * @param {{ categoriesResponse?: any[], documentsResponse?: any, sectionSlug?: string }} [prefetchedData={}]
+ * @param {{ categoriesResponse?: any[], documentsResponse?: any, waitingDocumentsResponse?: any, sectionSlug?: string }} [prefetchedData={}]
  * @param {string} [caseTitle='']
  * @returns {Promise<{
  *   sectionViewModel: any,
@@ -31,11 +93,9 @@ import { url } from '../../../lib/nunjucks-filters/index.js';
  *   updateUrl: string,
  *   hasUpdatesToPublish: boolean,
  *   unpublishUrl: string,
+ *   awaitingPublishToggleLink: { text: string, href: string } | null,
  *   sectionStatus: string,
- *   isPublishedQuery: boolean,
- *   isUnpublishedQuery: boolean,
- *   showSuccessBanner: boolean,
- *   successBannerHeading: string
+ *   isPublishedQuery: boolean
  * } | null>}
  */
 export async function getExaminationLibrarySectionData(
@@ -62,86 +122,88 @@ export async function getExaminationLibrarySectionData(
 	}
 	const { section, categoryCode: sectionCategoryCode } = resolvedCategory;
 
-	const queryString = buildQueryString({
-		sortBy,
-		pageSize: pageSizeNumber,
-		page: pageNumber
-	});
-
-	const documentsResponse =
-		prefetchedData.documentsResponse ||
-		(await getExaminationLibraryDocumentsByCategory(caseId, sectionCategoryCode, queryString));
-
-	/** @type {ExaminationLibrarySectionDocument[]} */
-	const sectionDocuments = documentsResponse?.items ?? [];
-
-	const matchingCategory = categoriesResponse?.find((c) => c.categoryCode === sectionCategoryCode);
-	const dbCategoryStatus = matchingCategory?.publishedStatus;
 	const isPublishedQuery = query.published === 'true';
-	const isUnpublishedQuery = query.unpublished === 'true';
-
-	let sectionStatus = dbCategoryStatus || DEFAULT_SECTION_STATUS;
-	if (isPublishedQuery) {
-		sectionStatus = 'published';
-	} else if (isUnpublishedQuery) {
-		sectionStatus = 'unpublished';
-	}
+	const sectionStatus = resolveSectionStatus(categoriesResponse, sectionCategoryCode, query);
 
 	const categorySlug = sectionSlug ? `${sectionSlug}/${itemSlug}` : itemSlug;
 	const sectionUrl = url('examination-library-section', {
 		caseId,
 		slug: categorySlug
 	});
-
 	const publishUrl = url('examination-library-publish', { caseId, slug: categorySlug });
 	const updateUrl = url('examination-library-update', { caseId, slug: categorySlug });
 	const unpublishUrl = url('examination-library-unpublish', { caseId, slug: categorySlug });
 
-	/** @param {ExaminationLibrarySectionDocument} doc */
-	const isAwaitingELPublication = (doc) =>
-		!doc?.isDeleted &&
-		doc?.latestDocumentVersion?.publishedStatus?.toLowerCase() === 'published' &&
-		!doc?.latestDocumentVersion?.examinationLibraryReferenceLocked;
+	const normalizedStatus = sectionStatus.toLowerCase();
+	const isPublishedSection = normalizedStatus === 'published';
+	const isPublishedOrUnpublished = isPublishedSection || normalizedStatus === 'unpublished';
+	// In-progress categories already show draft items, so the waiting view only applies once published or unpublished.
+	const isWaitingView = isPublishedOrUnpublished && query.view === 'waiting';
 
-	const isPublishedSection = sectionStatus.toLowerCase() === 'published';
-	let hasUpdatesToPublish = false;
+	/** @param {Record<string, any>} params */
+	const fetchDocuments = (params) =>
+		getExaminationLibraryDocumentsByCategory(caseId, sectionCategoryCode, buildQueryString(params));
 
-	if (isPublishedSection) {
-		hasUpdatesToPublish = sectionDocuments.some(isAwaitingELPublication);
+	const listQuery = { sortBy, pageSize: pageSizeNumber, page: pageNumber };
+	const countQuery = { pageSize: 1, page: 1 };
 
-		if (!hasUpdatesToPublish && (documentsResponse?.pageCount ?? 1) > 1) {
-			const [publishedCountResponse, lockedCountResponse] = await Promise.all([
-				getExaminationLibraryDocumentsByCategory(
-					caseId,
-					sectionCategoryCode,
-					buildQueryString({ publishedStatus: 'published', pageSize: 1, page: 1 })
-				),
-				getExaminationLibraryDocumentsByCategory(
-					caseId,
-					sectionCategoryCode,
-					buildQueryString({
-						publishedStatus: 'published',
-						examinationRefNo: 'true',
-						pageSize: 1,
-						page: 1
+	// Fetch locked and waiting lists in parallel for published/unpublished categories, using a 1-item page for the inactive list count.
+	const [documentsResponse, waitingDocumentsResponse] = isPublishedOrUnpublished
+		? await Promise.all([
+				prefetchedData.documentsResponse ||
+					fetchDocuments({
+						...(isWaitingView ? countQuery : listQuery),
+						examinationLibraryReferenceLocked: 'true'
+					}),
+				prefetchedData.waitingDocumentsResponse ||
+					fetchDocuments({
+						...(isWaitingView ? listQuery : countQuery),
+						examinationLibraryReferenceLocked: 'false'
 					})
-				)
-			]);
+			])
+		: [prefetchedData.documentsResponse || (await fetchDocuments(listQuery)), null];
 
-			const totalPublished = publishedCountResponse?.itemCount ?? 0;
-			const totalLocked = lockedCountResponse?.itemCount ?? 0;
-			hasUpdatesToPublish = totalPublished > totalLocked;
+	const waitingItems = waitingDocumentsResponse?.items ?? [];
+	const waitingItemsCount = waitingDocumentsResponse?.itemCount ?? 0;
+	const publishedItemsCount = documentsResponse?.itemCount ?? 0;
+
+	let hasUpdatesToPublish = false;
+	if (isPublishedSection && waitingItemsCount > 0) {
+		hasUpdatesToPublish = waitingItems.some(isAwaitingELPublication);
+
+		// waitingDocumentsResponse only holds a 1-item slice on the default view, so check all waiting items if none matched locally.
+		if (!hasUpdatesToPublish && waitingItems.length < waitingItemsCount) {
+			const waitingPublishedResponse = await fetchDocuments({
+				...countQuery,
+				publishedStatus: 'published',
+				examinationLibraryReferenceLocked: 'false'
+			});
+
+			hasUpdatesToPublish = (waitingPublishedResponse?.itemCount ?? 0) > 0;
 		}
 	}
 
+	const activeDocumentsResponse =
+		isWaitingView && waitingDocumentsResponse ? waitingDocumentsResponse : documentsResponse;
+	const activeSectionDocuments = activeDocumentsResponse?.items ?? [];
+
+	const awaitingPublishToggleLink = buildAwaitingPublishToggleLink({
+		isPublishedOrUnpublished,
+		isWaitingView,
+		sectionUrl,
+		publishedItemsCount,
+		waitingItemsCount
+	});
+
 	const sectionViewModel = getExaminationLibrarySectionViewModel({
 		section,
-		sectionDocuments,
+		sectionDocuments: activeSectionDocuments,
 		sectionStatus,
 		itemSlug,
 		query,
 		sectionUrl,
-		caseTitle
+		caseTitle,
+		isWaitingView
 	});
 
 	if (!sectionViewModel) {
@@ -150,22 +212,22 @@ export async function getExaminationLibrarySectionData(
 
 	return {
 		sectionViewModel,
-		documentsResponse,
+		documentsResponse: activeDocumentsResponse,
 		sectionUrl,
 		publishUrl,
 		updateUrl,
 		hasUpdatesToPublish,
 		unpublishUrl,
+		awaitingPublishToggleLink,
 		sectionStatus,
-		isPublishedQuery,
-		isUnpublishedQuery,
-		showSuccessBanner: sectionViewModel.showSuccessBanner,
-		successBannerHeading: sectionViewModel.successBannerHeading
+		isPublishedQuery
 	};
 }
 
 /**
  * Get Examination Library section detail page.
+ * Loads the section data for the requested category slug, returns 404 if it cannot be resolved,
+ * and renders the section template with action links and pagination.
  *
  * @param {import('express').Request<{ caseId: string, slug: string, sectionSlug?: string }>} request
  * @param {import('express').Response<any, { case: { title: string }, caseId?: number }>} response
@@ -195,6 +257,7 @@ export async function getExaminationLibrarySection(request, response) {
 		updateUrl: sectionData.updateUrl,
 		hasUpdatesToPublish: sectionData.hasUpdatesToPublish,
 		unpublishUrl: sectionData.unpublishUrl,
+		awaitingPublishToggleLink: sectionData.awaitingPublishToggleLink,
 		pagination: getExaminationLibraryPagination(
 			request.query,
 			sectionData.documentsResponse,

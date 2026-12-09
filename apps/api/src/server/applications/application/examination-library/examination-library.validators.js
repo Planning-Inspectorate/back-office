@@ -63,6 +63,10 @@ export const validateCreateCategories = composeMiddleware(
 export const validateGetDocuments = composeMiddleware(
 	query('categoryCode').optional().isString().withMessage('Category code must be a string'),
 	query('publishedStatus').optional().isString().withMessage('Published status must be a string'),
+	query('examinationLibraryReferenceLocked')
+		.optional()
+		.isIn(['true', 'false'])
+		.withMessage('examinationLibraryReferenceLocked must be true or false'),
 	validationErrorHandler
 );
 

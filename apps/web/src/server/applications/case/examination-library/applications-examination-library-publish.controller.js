@@ -32,6 +32,7 @@ export function renderSectionPageWithError(response, sectionData, caseId, query,
 		publishUrl: sectionData.publishUrl,
 		updateUrl: sectionData.updateUrl,
 		hasUpdatesToPublish: sectionData.hasUpdatesToPublish,
+		awaitingPublishToggleLink: sectionData.awaitingPublishToggleLink,
 		pagination: getExaminationLibraryPagination(
 			query,
 			sectionData.documentsResponse,
