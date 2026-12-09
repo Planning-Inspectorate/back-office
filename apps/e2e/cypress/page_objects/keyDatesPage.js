@@ -1,80 +1,74 @@
 // @ts-nocheck
 import { Page } from './basePage';
 
+const PRE_APPLICATION_DATE_FIELDS = {
+	'Date first notified of project': 'datePINSFirstNotifiedOfProject',
+	'Date of inception meeting': 'inceptionMeetingDate',
+	'Programme document submission date': 'programmeDocumentSubmissionDate',
+	'Section 46 notification': 'section46Notification',
+	'Statutory consultation period end date': 'statutoryConsultationPeriodEndDate',
+	'Date for submission of draft documents': 'draftDocumentSubmissionDate',
+	'Project published on website': 'dateProjectAppearsOnWebsite',
+	'Anticipated submission date internal': 'submissionAtInternal'
+};
+
+const SCREENING_AND_SCOPING_DATE_FIELDS = {
+	'Screening opinion sought': 'screeningOpinionSought',
+	'Screening opinion issued': 'screeningOpinionIssued',
+	'Scoping opinion sought': 'scopingOpinionSought',
+	'Scoping opinion issued': 'scopingOpinionIssued'
+};
+
 export class KeyDatesPage extends Page {
 	elements = {};
 
-	clickManageDates(sectionName) {
-		this.getSection(sectionName).find('a').click();
+	clickManageDates(cardTitle) {
+		cy.contains('.govuk-summary-card__title', cardTitle)
+			.closest('.govuk-summary-card')
+			.find('a')
+			.click();
+	}
+
+	fillDateFields(data, fieldMap) {
+		for (const [label, fieldName] of Object.entries(fieldMap)) {
+			if (!data[label]) continue;
+			const [day, month, year] = data[label].enteredFormat;
+			cy.get(`[id="${fieldName}.day"]`).clear().type(day);
+			cy.get(`[id="${fieldName}.month"]`).clear().type(month);
+			cy.get(`[id="${fieldName}.year"]`).clear().type(year);
+		}
 	}
 
 	preApplication(data) {
-		const fields = Object.keys(data);
-		// Date first notified of project
-		cy.get('#datePINSFirstNotifiedOfProject\\.day').clear().type(data[fields[0]].enteredFormat[0]);
-		cy.get('#datePINSFirstNotifiedOfProject\\.month')
-			.clear()
-			.type(data[fields[0]].enteredFormat[1]);
-		cy.get('#datePINSFirstNotifiedOfProject\\.year').clear().type(data[fields[0]].enteredFormat[2]);
+		this.fillDateFields(data, PRE_APPLICATION_DATE_FIELDS);
+		if (data['Anticipated submission date published']) {
+			cy.get('[id="submissionAtPublished"]')
+				.clear()
+				.type(data['Anticipated submission date published']);
+		}
+	}
 
-		// Project published on website
-		cy.get('#dateProjectAppearsOnWebsite\\.day').clear().type(data[fields[1]].enteredFormat[0]);
-		cy.get('#dateProjectAppearsOnWebsite\\.month').clear().type(data[fields[1]].enteredFormat[1]);
-		cy.get('#dateProjectAppearsOnWebsite\\.year').clear().type(data[fields[1]].enteredFormat[2]);
-
-		// Anticipated date published
-		cy.get('[id="submissionAtPublished"]').clear().type(data[fields[2]]);
-
-		// Anticipated submission date internal
-		cy.get('#submissionAtInternal\\.day').clear().type(data[fields[3]].enteredFormat[0]);
-		cy.get('#submissionAtInternal\\.month').clear().type(data[fields[3]].enteredFormat[1]);
-		cy.get('#submissionAtInternal\\.year').clear().type(data[fields[3]].enteredFormat[2]);
-
-		// Screening opinion sought
-		cy.get('#screeningOpinionSought\\.day').clear().type(data[fields[4]].enteredFormat[0]);
-		cy.get('#screeningOpinionSought\\.month').clear().type(data[fields[4]].enteredFormat[1]);
-		cy.get('#screeningOpinionSought\\.year').clear().type(data[fields[4]].enteredFormat[2]);
-
-		// Screening opinion issued
-		cy.get('#screeningOpinionIssued\\.day').clear().type(data[fields[5]].enteredFormat[0]);
-		cy.get('#screeningOpinionIssued\\.month').clear().type(data[fields[5]].enteredFormat[1]);
-		cy.get('#screeningOpinionIssued\\.year').clear().type(data[fields[5]].enteredFormat[2]);
-
-		// Scoping opinion sought
-		cy.get('#scopingOpinionSought\\.day').clear().type(data[fields[6]].enteredFormat[0]);
-		cy.get('#scopingOpinionSought\\.month').clear().type(data[fields[6]].enteredFormat[1]);
-		cy.get('#scopingOpinionSought\\.year').clear().type(data[fields[6]].enteredFormat[2]);
-
-		// Scoping opinion issued
-		cy.get('#scopingOpinionIssued\\.day').clear().type(data[fields[7]].enteredFormat[0]);
-		cy.get('#scopingOpinionIssued\\.month').clear().type(data[fields[7]].enteredFormat[1]);
-		cy.get('#scopingOpinionIssued\\.year').clear().type(data[fields[7]].enteredFormat[2]);
-
-		// Section 46 notification
-		cy.get('#section46Notification\\.day').clear().type(data[fields[8]].enteredFormat[0]);
-		cy.get('#section46Notification\\.month').clear().type(data[fields[8]].enteredFormat[1]);
-		cy.get('#section46Notification\\.year').clear().type(data[fields[8]].enteredFormat[2]);
+	screeningAndScoping(data) {
+		this.fillDateFields(data, SCREENING_AND_SCOPING_DATE_FIELDS);
 	}
 
 	getSection(sectionName) {
 		return cy
 			.contains(this.selectors.accordionSectionHeader, sectionName)
-			.parentsUntil(this.selectors.accordionSectionExpanded)
-			.eq(0);
+			.closest('.govuk-accordion__section');
 	}
 
 	getTableData() {
 		const tableData = {};
 		return cy
-			.get(`${this.selectors.table} tbody ${this.selectors.tableRow}`)
+			.get('.govuk-summary-list__row')
 			.each(($row) => {
-				const header = $row.find(this.selectors.tableHeader).text().trim();
-				const cellValue = $row.find(this.selectors.tableCell).text().trim();
-				tableData[header] = cellValue;
+				const header = $row.find(this.selectors.summaryListKey).text().trim();
+				if (header) {
+					tableData[header] = $row.find(this.selectors.summaryListValue).text().trim();
+				}
 			})
-			.then(() => {
-				return Cypress.Promise.resolve(tableData);
-			});
+			.then(() => tableData);
 	}
 
 	validateSectionDates(sectionName, expectedData) {
