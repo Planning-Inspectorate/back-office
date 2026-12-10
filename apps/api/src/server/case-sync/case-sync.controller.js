@@ -82,43 +82,18 @@ export const syncCases = async (req, res) => {
 	logger.info(`${trainingCases.length} training cases removed`);
 	logger.info(`Starting broadcast of ${eligibleCases.length} case(s)`);
 
-	const failedCases = [];
-	const successfulCases = [];
-
 	for (const eligibleCase of eligibleCases) {
-		try {
-			await broadcastNsipProjectEvent(eligibleCase, EventType.Update);
-			successfulCases.push(eligibleCase.reference);
-			logger.info(`Broadcast complete for case with reference ${eligibleCase.reference}`);
-		} catch (error) {
-			failedCases.push(eligibleCase.reference);
-			logger.error(
-				`Broadcast failed for case with reference ${eligibleCase.reference}: ${error.message}`
-			);
-		}
+		await broadcastNsipProjectEvent(eligibleCase, EventType.Update);
 	}
 
-	const resultsSummary = {
+	logger.info('Syncing of case data completed');
+
+	res.status(200).json({
+		message: 'Syncing of case data completed',
 		foundCaseCount: casesForBroadcast.length,
 		casesNotFound: caseReferencesNotFound,
 		emptyCaseCount: emptyCases.length,
 		trainingCaseCount: trainingCases.length,
-		eligibleCaseCount: eligibleCases.length,
-		successfulBroadcastCount: successfulCases.length
-	};
-
-	if (failedCases.length) {
-		logger.info('Syncing completed with some failures');
-		res.status(207).json({
-			...resultsSummary,
-			failedCases: failedCases.join(', '),
-			message: 'Syncing completed with some failures'
-		});
-	} else {
-		logger.info('Syncing successfully completed');
-		res.status(200).json({
-			...resultsSummary,
-			message: 'Syncing successfully completed'
-		});
-	}
+		eligibleCaseCount: eligibleCases.length
+	});
 };

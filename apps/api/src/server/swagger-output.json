@@ -7681,10 +7681,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Syncing successfully completed"
-					},
-					"207": {
-						"description": "Syncing completed with some failures"
+						"description": "Syncing of case data completed"
 					},
 					"404": {
 						"description": "No case data found"

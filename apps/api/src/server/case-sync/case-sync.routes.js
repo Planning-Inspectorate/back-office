@@ -36,10 +36,7 @@ router.post(
 		description: 'No case data found'
 	}
 	#swagger.responses[200] = {
-		description: 'Syncing successfully completed'
-	}
-	#swagger.responses[207] = {
-		description: 'Syncing completed with some failures'
+		description: 'Syncing of case data completed'
 	}
  */
 	asyncHandler(syncCases)
