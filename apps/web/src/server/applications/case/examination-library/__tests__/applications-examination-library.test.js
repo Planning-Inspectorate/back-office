@@ -212,7 +212,10 @@ describe('Examination Library', () => {
 
 			expect(response.status).toBe(200);
 			expect(element.innerHTML).toContain('Application documents');
-			expect(element.innerHTML).toContain('Items in the examination library');
+			expect(element.innerHTML).toContain('Items waiting to be added to the examination library');
+			expect(element.innerHTML).toContain('Draft reference');
+			expect(element.innerHTML).not.toContain('View items waiting to be added');
+			expect(response.text).toContain('Back to Examination library');
 		});
 
 		it('should return 404 for an invalid section code', async () => {
@@ -358,7 +361,7 @@ describe('Examination Library', () => {
 			expect(element.innerHTML).not.toContain('Preview and publish category to library');
 		});
 
-		it('should display "Preview and publish category to library" button when category is unpublished', async () => {
+		it('should display "Preview and publish category to library" button, Reference column, and library caption when category is unpublished', async () => {
 			nock.cleanAll();
 			nocks({ appCategoryStatus: 'unpublished', includeDocuments: false });
 
@@ -379,6 +382,10 @@ describe('Examination Library', () => {
 
 			expect(response.status).toBe(200);
 			expect(element.innerHTML).toContain('Preview and publish category to library');
+			expect(element.innerHTML).toContain('Items in the examination library');
+			expect(element.innerHTML).toContain('Reference');
+			expect(element.innerHTML).not.toContain('Draft reference');
+			expect(element.innerHTML).not.toContain('View items waiting to be added');
 		});
 
 		it('should display success banner, published status tag, and page title when ?published=true', async () => {
@@ -540,6 +547,84 @@ describe('Examination Library', () => {
 			expect(element.innerHTML).toContain('Draft reference');
 			expect(element.innerHTML).toContain('APP-001a');
 			expect(element.innerHTML).toContain('1.1 Updated Cover letter');
+		});
+
+		it('should display waiting link on unpublished category and switch to waiting items view when ?view=waiting', async () => {
+			nock.cleanAll();
+			nocks({ appCategoryStatus: 'unpublished', includeDocuments: false });
+
+			nock('http://test/')
+				.get('/applications/123/examination-library/documents')
+				.query((query) => query.examinationLibraryReferenceLocked === 'true')
+				.reply(200, { page: 1, pageSize: 25, pageCount: 1, itemCount: 3, items: [] });
+
+			nock('http://test/')
+				.get('/applications/123/examination-library/documents')
+				.query((query) => query.examinationLibraryReferenceLocked === 'false')
+				.reply(200, { page: 1, pageSize: 1, pageCount: 1, itemCount: 1, items: [] });
+
+			const defaultResponse = await request.get(`${baseUrl}/category/application-documents`);
+			const defaultElement = parseHtml(defaultResponse.text);
+
+			expect(defaultResponse.status).toBe(200);
+			expect(defaultElement.innerHTML).toContain(
+				'View items waiting to be added to the examination library (1)'
+			);
+			expect(defaultElement.innerHTML).toContain(
+				`${baseUrl}/category/application-documents?view=waiting`
+			);
+			expect(defaultElement.innerHTML).toContain('Items in the examination library');
+			expect(defaultElement.innerHTML).toContain('Reference');
+
+			nock.cleanAll();
+			nocks({ appCategoryStatus: 'unpublished', includeDocuments: false });
+
+			nock('http://test/')
+				.get('/applications/123/examination-library/documents')
+				.query((query) => query.examinationLibraryReferenceLocked === 'true')
+				.reply(200, { page: 1, pageSize: 1, pageCount: 1, itemCount: 3, items: [] });
+
+			nock('http://test/')
+				.get('/applications/123/examination-library/documents')
+				.query((query) => query.examinationLibraryReferenceLocked === 'false')
+				.reply(200, {
+					page: 1,
+					pageSize: 25,
+					pageCount: 1,
+					itemCount: 1,
+					items: [
+						{
+							caseId: 123,
+							folderId: 1,
+							isDeleted: false,
+							latestDocumentVersion: {
+								documentGuid: 'waiting-doc-2',
+								version: 1,
+								fileName: 'queued.pdf',
+								description: '1.2 Queued doc',
+								mime: 'application/pdf',
+								author: 'Applicant',
+								publishedStatus: 'not_checked',
+								draftExaminationLibraryReference: 'APP-004',
+								examinationLibraryReferenceLocked: false
+							}
+						}
+					]
+				});
+
+			const waitingResponse = await request.get(
+				`${baseUrl}/category/application-documents?view=waiting`
+			);
+			const waitingElement = parseHtml(waitingResponse.text);
+
+			expect(waitingResponse.status).toBe(200);
+			expect(waitingElement.innerHTML).toContain('View items in the examination library (3)');
+			expect(waitingElement.innerHTML).toContain(
+				'Items waiting to be added to the examination library'
+			);
+			expect(waitingElement.innerHTML).toContain('Draft reference');
+			expect(waitingElement.innerHTML).toContain('Preview and publish category to library');
+			expect(waitingElement.innerHTML).toContain('APP-004');
 		});
 	});
 
