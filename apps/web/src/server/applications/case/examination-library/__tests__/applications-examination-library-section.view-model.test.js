@@ -67,7 +67,7 @@ describe('applications examination library section view model', () => {
 							{ text: 'Status' },
 							{ text: 'Actions' }
 						],
-						caption: 'Items in the examination library',
+						caption: 'Items waiting to be added to the examination library',
 						captionClasses: 'govuk-table__caption govuk-table__caption--m'
 					}
 				})
@@ -113,7 +113,7 @@ describe('applications examination library section view model', () => {
 							{ text: 'Status' },
 							{ text: 'Actions' }
 						],
-						caption: 'Items in the examination library',
+						caption: 'Items waiting to be added to the examination library',
 						captionClasses: 'govuk-table__caption govuk-table__caption--m'
 					}
 				})
@@ -265,7 +265,7 @@ describe('applications examination library section view model', () => {
 			});
 		});
 
-		it('should display Draft reference heading when the section is in progress', () => {
+		it('should display Draft reference heading and waiting caption when the section is in progress', () => {
 			const result = getExaminationLibrarySectionViewModel({
 				section: getSection('application-documents'),
 				sectionDocuments: [baseDocument],
@@ -275,9 +275,30 @@ describe('applications examination library section view model', () => {
 				sectionUrl
 			});
 
+			expect(result?.sectionTable.caption).toBe(
+				'Items waiting to be added to the examination library'
+			);
 			expect(result?.sectionTable.head[0]).toEqual({
 				text: 'Draft reference'
 			});
+			expect(result?.sortLinks[0].value).toBe('');
+		});
+
+		it('should display Reference heading and library caption when the section is unpublished', () => {
+			const result = getExaminationLibrarySectionViewModel({
+				section: getSection('application-documents'),
+				sectionDocuments: [baseDocument],
+				sectionStatus: 'unpublished',
+				itemSlug: 'application-documents',
+				query,
+				sectionUrl
+			});
+
+			expect(result?.sectionTable.caption).toBe('Items in the examination library');
+			expect(result?.sectionTable.head[0]).toEqual({
+				text: 'Reference'
+			});
+			expect(result?.sortLinks[0].value).toBe('examinationRefNo');
 		});
 
 		it('should display the persisted examination library reference when one exists', () => {
@@ -358,22 +379,24 @@ describe('applications examination library section view model', () => {
 			expect(result?.pageTitle).toBe('Application documents - Test Project - NSIP applications');
 		});
 
-		it('should switch to items waiting view with Draft reference column when isWaitingView is true on published category', () => {
-			const result = getExaminationLibrarySectionViewModel({
-				section: getSection('application-documents'),
-				sectionDocuments: [baseDocument],
-				sectionStatus: publishedSectionStatus,
-				itemSlug: 'application-documents',
-				query: {},
-				sectionUrl,
-				isWaitingView: true
-			});
+		it('should switch to items waiting view with Draft reference column when isWaitingView is true on published or unpublished category', () => {
+			for (const status of [publishedSectionStatus, 'unpublished']) {
+				const result = getExaminationLibrarySectionViewModel({
+					section: getSection('application-documents'),
+					sectionDocuments: [baseDocument],
+					sectionStatus: status,
+					itemSlug: 'application-documents',
+					query: {},
+					sectionUrl,
+					isWaitingView: true
+				});
 
-			expect(result?.sectionTable.caption).toBe(
-				'Items waiting to be added to the examination library'
-			);
-			expect(result?.sectionTable.head[0]).toEqual({ text: 'Draft reference' });
-			expect(result?.sortLinks[0].value).toBe('');
+				expect(result?.sectionTable.caption).toBe(
+					'Items waiting to be added to the examination library'
+				);
+				expect(result?.sectionTable.head[0]).toEqual({ text: 'Draft reference' });
+				expect(result?.sortLinks[0].value).toBe('');
+			}
 		});
 
 		describe('dynamic categories', () => {
