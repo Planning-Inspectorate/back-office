@@ -358,6 +358,24 @@ describe('applications examination library section view model', () => {
 			expect(result?.pageTitle).toBe('Application documents - Test Project - NSIP applications');
 		});
 
+		it('should switch to items waiting view with Draft reference column when isWaitingView is true on published category', () => {
+			const result = getExaminationLibrarySectionViewModel({
+				section: getSection('application-documents'),
+				sectionDocuments: [baseDocument],
+				sectionStatus: publishedSectionStatus,
+				itemSlug: 'application-documents',
+				query: {},
+				sectionUrl,
+				isWaitingView: true
+			});
+
+			expect(result?.sectionTable.caption).toBe(
+				'Items waiting to be added to the examination library'
+			);
+			expect(result?.sectionTable.head[0]).toEqual({ text: 'Draft reference' });
+			expect(result?.sortLinks[0].value).toBe('');
+		});
+
 		describe('dynamic categories', () => {
 			const itemSlug = 'open-floor-hearing-1';
 			const sectionUrl =

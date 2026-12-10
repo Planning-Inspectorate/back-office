@@ -39,6 +39,12 @@
 		Once an examination library category has been published, the examination library references are final and cannot be changed.
 	</p>
 
+	{% if awaitingPublishToggleLink %}
+		<p class="govuk-body">
+			<a href="{{ awaitingPublishToggleLink.href }}" class="govuk-link">{{ awaitingPublishToggleLink.text }}</a>
+		</p>
+	{% endif %}
+
 	{% if sectionStatus | lower == 'published' %}
 		<div class="govuk-button-group govuk-!-margin-bottom-6">
 			{% if hasUpdatesToPublish %}

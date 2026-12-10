@@ -305,6 +305,31 @@ describe('Unpublish Representations', () => {
 		});
 	});
 
+	it('includes examinationLibraryRef in unpublish event payload when present', async () => {
+		const repsWithElRef = [{ ...representationsFixture[0], examinationLibraryRefNo: 'RR-001' }];
+		databaseConnector.representation.count.mockResolvedValue(repsWithElRef.length);
+		databaseConnector.representation.findMany.mockResolvedValue(repsWithElRef);
+		databaseConnector.case.findUnique.mockResolvedValue({ id: 1, reference: 'BC0110001' });
+
+		const response = await request.patch('/applications/1/representations/unpublish').send({
+			actionBy: 'Joe Bloggs'
+		});
+
+		expect(response.status).toEqual(200);
+		expect(batchSendEvents).toHaveBeenNthCalledWith(
+			1,
+			NSIP_REPRESENTATION,
+			[
+				expect.objectContaining({
+					representationId: 6409,
+					examinationLibraryRef: 'RR-001',
+					status: 'unpublished'
+				})
+			],
+			'Unpublish'
+		);
+	});
+
 	it('returns 400 response if no published representations found', async () => {
 		databaseConnector.representation.findMany.mockResolvedValue([]);
 
