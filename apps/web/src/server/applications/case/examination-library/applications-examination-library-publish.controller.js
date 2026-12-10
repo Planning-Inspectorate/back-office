@@ -4,7 +4,10 @@ import {
 	publishExaminationLibraryCategory
 } from './applications-examination-library.service.js';
 import { getExaminationLibraryPublishViewModel } from './applications-examination-library-publish.view-model.js';
-import { getExaminationLibrarySectionData } from './applications-examination-library-section.controller.js';
+import {
+	getExaminationLibrarySectionData,
+	renderExaminationLibrarySection
+} from './applications-examination-library-section.controller.js';
 import {
 	resolveExaminationLibraryCategory,
 	getExaminationLibraryPagination
@@ -26,20 +29,7 @@ const EMPTY_CATEGORY_ERROR =
  * @returns {void}
  */
 export function renderSectionPageWithError(response, sectionData, caseId, query, errors) {
-	return response.render('applications/case-examination-library/examination-library-section.njk', {
-		...sectionData.sectionViewModel,
-		caseId,
-		publishUrl: sectionData.publishUrl,
-		updateUrl: sectionData.updateUrl,
-		hasUpdatesToPublish: sectionData.hasUpdatesToPublish,
-		awaitingPublishToggleLink: sectionData.awaitingPublishToggleLink,
-		pagination: getExaminationLibraryPagination(
-			query,
-			sectionData.documentsResponse,
-			sectionData.sectionUrl
-		),
-		errors
-	});
+	return renderExaminationLibrarySection(response, sectionData, caseId, query, { errors });
 }
 
 /**

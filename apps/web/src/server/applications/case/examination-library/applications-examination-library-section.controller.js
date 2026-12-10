@@ -225,6 +225,40 @@ export async function getExaminationLibrarySectionData(
 }
 
 /**
+ * Render the Examination Library category section template with shared view model and action links.
+ *
+ * @param {import('express').Response} response
+ * @param {NonNullable<Awaited<ReturnType<typeof getExaminationLibrarySectionData>>>} sectionData
+ * @param {number} caseId
+ * @param {Record<string, any>} query
+ * @param {Record<string, any>} [extraContext={}]
+ * @returns {void}
+ */
+export function renderExaminationLibrarySection(
+	response,
+	sectionData,
+	caseId,
+	query,
+	extraContext = {}
+) {
+	return response.render('applications/case-examination-library/examination-library-section.njk', {
+		...sectionData.sectionViewModel,
+		caseId,
+		publishUrl: sectionData.publishUrl,
+		updateUrl: sectionData.updateUrl,
+		hasUpdatesToPublish: sectionData.hasUpdatesToPublish,
+		unpublishUrl: sectionData.unpublishUrl,
+		awaitingPublishToggleLink: sectionData.awaitingPublishToggleLink,
+		pagination: getExaminationLibraryPagination(
+			query,
+			sectionData.documentsResponse,
+			sectionData.sectionUrl
+		),
+		...extraContext
+	});
+}
+
+/**
  * Get Examination Library section detail page.
  * Loads the section data for the requested category slug, returns 404 if it cannot be resolved,
  * and renders the section template with action links and pagination.
@@ -250,18 +284,5 @@ export async function getExaminationLibrarySection(request, response) {
 		return response.status(404).render('app/404');
 	}
 
-	return response.render('applications/case-examination-library/examination-library-section.njk', {
-		...sectionData.sectionViewModel,
-		caseId,
-		publishUrl: sectionData.publishUrl,
-		updateUrl: sectionData.updateUrl,
-		hasUpdatesToPublish: sectionData.hasUpdatesToPublish,
-		unpublishUrl: sectionData.unpublishUrl,
-		awaitingPublishToggleLink: sectionData.awaitingPublishToggleLink,
-		pagination: getExaminationLibraryPagination(
-			request.query,
-			sectionData.documentsResponse,
-			sectionData.sectionUrl
-		)
-	});
+	return renderExaminationLibrarySection(response, sectionData, caseId, request.query);
 }
