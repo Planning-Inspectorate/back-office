@@ -1,16 +1,16 @@
 import logger from '#utils/logger.js';
 import { getCasesForBroadcast } from '#repositories/case.repository.js';
 import { isTrainingCase } from '#utils/is-training-case.js';
-import { broadcastNsipProjectEventBatch } from '#infrastructure/event-broadcasters.js';
+import { broadcastNsipProjectEvent } from '#infrastructure/event-broadcasters.js';
 import { EventType } from '@pins/event-client';
 
 /**
- * Broadcasts data for cases that are already published
+ * Allows syncing of data for published cases in Front Office
  *
  * @type {import('express').RequestHandler}
  */
-export const broadcastCases = async (req, res) => {
-	logger.info('Received request to broadcast case data');
+export const syncCases = async (req, res) => {
+	logger.info('Received request to sync case data');
 
 	const { caseReferences, includeUnpublishedChanges } = req.query;
 
@@ -82,19 +82,43 @@ export const broadcastCases = async (req, res) => {
 	logger.info(`${trainingCases.length} training cases removed`);
 	logger.info(`Starting broadcast of ${eligibleCases.length} case(s)`);
 
-	try {
-		await broadcastNsipProjectEventBatch(eligibleCases, EventType.Publish);
-		logger.info('Broadcast completed');
-		res.status(200).json({
-			message: 'Broadcast completed',
-			foundCaseCount: casesForBroadcast.length,
-			casesNotFound: caseReferencesNotFound,
-			emptyCaseCount: emptyCases.length,
-			trainingCaseCount: trainingCases.length,
-			broadcastCaseCount: eligibleCases.length
+	const failedCases = [];
+	const successfulCases = [];
+
+	for (const eligibleCase of eligibleCases) {
+		try {
+			await broadcastNsipProjectEvent(eligibleCase, EventType.Update);
+			successfulCases.push(eligibleCase.reference);
+			logger.info(`Broadcast complete for case with reference ${eligibleCase.reference}`);
+		} catch (error) {
+			failedCases.push(eligibleCase.reference);
+			logger.error(
+				`Broadcast failed for case with reference ${eligibleCase.reference}: ${error.message}`
+			);
+		}
+	}
+
+	const resultsSummary = {
+		foundCaseCount: casesForBroadcast.length,
+		casesNotFound: caseReferencesNotFound,
+		emptyCaseCount: emptyCases.length,
+		trainingCaseCount: trainingCases.length,
+		eligibleCaseCount: eligibleCases.length,
+		successfulBroadcastCount: successfulCases.length
+	};
+
+	if (failedCases.length) {
+		logger.info('Syncing completed with some failures');
+		res.status(207).json({
+			...resultsSummary,
+			failedCases: failedCases.join(', '),
+			message: 'Syncing completed with some failures'
 		});
-	} catch (error) {
-		logger.error(`Broadcast failed: ${error.message}`);
-		res.status(500).json({ error: `Broadcast failed: ${error.message}` });
+	} else {
+		logger.info('Syncing successfully completed');
+		res.status(200).json({
+			...resultsSummary,
+			message: 'Syncing successfully completed'
+		});
 	}
 };

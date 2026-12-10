@@ -8,7 +8,11 @@ import fs from 'fs/promises';
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
-const endpointsFiles = ['./migration/**/*.routes.js', './applications/**/*.routes.js'];
+const endpointsFiles = [
+	'./migration/**/*.routes.js',
+	'./applications/**/*.routes.js',
+	'./case-sync/**/*.routes.js'
+];
 
 const specFile = path.join(__dirname, 'swagger-output.json');
 const typesFile = path.join(__dirname, 'swagger-types.ts');
