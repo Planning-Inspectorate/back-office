@@ -113,16 +113,16 @@ exports[`Applications case pages Preview and publish page GET /case/123/preview-
                             <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Preliminary Meeting start date</dt>
                                 <dd                                 class="govuk-summary-list__value"></dd>
                             </div>
-                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Examination start date</dt>
+                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Examination start</dt>
                                 <dd class="govuk-summary-list__value"></dd>
                             </div>
                             <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Statutory deadline for close of examination</dt>
                                 <dd                                 class="govuk-summary-list__value"></dd>
                             </div>
-                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Examination closing date</dt>
-                                <dd                                 class="govuk-summary-list__value"></dd>
+                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Examination closed</dt>
+                                <dd class="govuk-summary-list__value"></dd>
                             </div>
-                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Extension to close of Examination</dt>
+                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Extension to close of examination</dt>
                                 <dd                                 class="govuk-summary-list__value"></dd>
                             </div>
                             <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Deadline for submission of Recommendation</dt>
@@ -271,16 +271,16 @@ exports[`Applications case pages Preview and publish page GET /case/123/preview-
                             <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Preliminary Meeting start date</dt>
                                 <dd                                 class="govuk-summary-list__value"></dd>
                             </div>
-                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Examination start date</dt>
+                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Examination start</dt>
                                 <dd class="govuk-summary-list__value"></dd>
                             </div>
                             <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Statutory deadline for close of examination</dt>
                                 <dd                                 class="govuk-summary-list__value"></dd>
                             </div>
-                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Examination closing date</dt>
-                                <dd                                 class="govuk-summary-list__value"></dd>
+                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Examination closed</dt>
+                                <dd class="govuk-summary-list__value"></dd>
                             </div>
-                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Extension to close of Examination</dt>
+                            <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Extension to close of examination</dt>
                                 <dd                                 class="govuk-summary-list__value"></dd>
                             </div>
                             <div class="govuk-summary-list__row"><dt class="govuk-summary-list__key"> Deadline for submission of Recommendation</dt>

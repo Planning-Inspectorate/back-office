@@ -147,6 +147,7 @@ model ApplicationDetails {
   dateTimeExaminationEnds                           DateTime?
   stage4ExtensionToExamCloseDate                    DateTime?
   exAAnticipatedRecommendationDate                  DateTime?
+  exAAnticipatedExaminationCloseDate                DateTime?
   deadlineForSubmissionOfRecommendation             DateTime?
   dateOfRecommendations                             DateTime?
   stage5ExtensionToRecommendationDeadline           DateTime?

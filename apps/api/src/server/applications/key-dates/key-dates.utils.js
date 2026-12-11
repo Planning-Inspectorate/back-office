@@ -74,6 +74,7 @@ export const examinationDateNames = [
 	'dateSection58NoticeReceived',
 	'confirmedStartOfExamination',
 	'rule8LetterPublishDate',
+	'exAAnticipatedExaminationCloseDate',
 	'deadlineForCloseOfExamination',
 	'dateTimeExaminationEnds',
 	'stage4ExtensionToExamCloseDate'
