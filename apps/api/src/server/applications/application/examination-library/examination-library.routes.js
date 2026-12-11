@@ -6,7 +6,8 @@ import {
 	getExaminationLibraryDocumentsHandler,
 	getExaminationLibraryDocumentDraftReferenceHandler,
 	publishExaminationLibraryCategoryHandler,
-	unpublishExaminationLibraryCategoryHandler
+	unpublishExaminationLibraryCategoryHandler,
+	downloadExaminationLibraryDocumentsHandler
 } from './examination-library.controller.js';
 
 import {
@@ -193,6 +194,43 @@ router.get(
 	validateApplicationId,
 	validateGetDocuments,
 	asyncHandler(getExaminationLibraryDocumentsHandler)
+);
+
+router.get(
+	'/documents/download',
+	/*
+		#swagger.tags = ['Applications']
+		#swagger.path = '/applications/{caseId}/examination-library/documents/download'
+		#swagger.description = 'Downloads a CSV mapping published Examination Library references to Front Office document URLs'
+		#swagger.parameters['caseId'] = {
+			in: 'path',
+			description: 'Application ID',
+			required: true,
+			type: 'integer'
+		}
+		#swagger.parameters['x-service-name'] = {
+			in: 'header',
+			type: 'string',
+			description: 'Service name header',
+			default: 'swagger'
+		}
+		#swagger.parameters['x-api-key'] = {
+			in: 'header',
+			type: 'string',
+			description: 'API key header',
+			default: '123'
+		}
+		#swagger.produces = ['text/csv']
+		#swagger.responses[200] = {
+			description: 'Examination Library document links CSV'
+		}
+		#swagger.responses[404] = {
+			description: 'Application not found',
+			schema: { errors: { id: "Must be an existing application" } }
+		}
+	*/
+	validateApplicationId,
+	asyncHandler(downloadExaminationLibraryDocumentsHandler)
 );
 
 router.get(

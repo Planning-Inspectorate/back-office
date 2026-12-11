@@ -190,6 +190,21 @@ describe('Examination Library', () => {
 			expect(taskLinks.length).toBe(6);
 		});
 
+		it('should render the CSV download link with correct label and href', async () => {
+			const response = await request.get(`${baseUrl}`);
+			const element = parseHtml(response.text);
+
+			expect(response.status).toBe(200);
+			const downloadLink = element.querySelector(
+				'a[href="/applications-service/case/123/examination-library/documents/download"]'
+			);
+			expect(downloadLink).not.toBeNull();
+			expect(downloadLink.textContent.trim()).toBe(
+				'Examination library published documents links (CSV)'
+			);
+			expect(downloadLink.hasAttribute('download')).toBe(true);
+		});
+
 		it('should NOT render the page when feature flag is OFF', async () => {
 			const flags = staticFlags;
 			flags['idas-607-examination-library'] = false;
@@ -837,6 +852,53 @@ describe('Examination Library', () => {
 			expect(element.innerHTML).toContain(
 				'This examination library category is not published, so cannot be unpublished'
 			);
+		});
+	});
+
+	describe('GET /documents/download', () => {
+		beforeEach(() => {
+			const flags = staticFlags;
+			flags['idas-607-examination-library'] = true;
+		});
+
+		it('should stream the CSV download from the API when feature flag is ON', async () => {
+			const csvBody =
+				'Examination library reference,Link\nAPP-001,https://blob.example.com/published-documents/app-001.pdf\n';
+
+			nock('http://test/')
+				.get('/applications/123/examination-library/documents/download')
+				.reply(200, csvBody, {
+					'Content-Type': 'text/csv; charset=utf-8',
+					'Content-Disposition': 'attachment; filename=examination-library-documents-links.csv'
+				});
+
+			const response = await request.get(`${baseUrl}/documents/download`);
+
+			expect(response.status).toBe(200);
+			expect(response.headers['content-type']).toBe('text/csv; charset=utf-8');
+			expect(response.headers['content-disposition']).toBe(
+				'attachment; filename=examination-library-documents-links.csv'
+			);
+			expect(response.text).toBe(csvBody);
+		});
+
+		it('should return 404 when feature flag is OFF', async () => {
+			const flags = staticFlags;
+			flags['idas-607-examination-library'] = false;
+
+			const response = await request.get(`${baseUrl}/documents/download`);
+
+			expect(response.status).toBe(404);
+		});
+
+		it('should handle upstream API errors cleanly', async () => {
+			nock('http://test/')
+				.get('/applications/123/examination-library/documents/download')
+				.reply(500, { errors: 'Internal server error' });
+
+			const response = await request.get(`${baseUrl}/documents/download`);
+
+			expect(response.status).toBe(500);
 		});
 	});
 });
