@@ -1,16 +1,16 @@
 import logger from '#utils/logger.js';
 import { getCasesForBroadcast } from '#repositories/case.repository.js';
 import { isTrainingCase } from '#utils/is-training-case.js';
-import { broadcastNsipProjectEventBatch } from '#infrastructure/event-broadcasters.js';
+import { broadcastNsipProjectEvent } from '#infrastructure/event-broadcasters.js';
 import { EventType } from '@pins/event-client';
 
 /**
- * Broadcasts data for cases that are already published
+ * Allows syncing of data for published cases in Front Office
  *
  * @type {import('express').RequestHandler}
  */
-export const broadcastCases = async (req, res) => {
-	logger.info('Received request to broadcast case data');
+export const syncCases = async (req, res) => {
+	logger.info('Received request to sync case data');
 
 	const { caseReferences, includeUnpublishedChanges } = req.query;
 
@@ -82,19 +82,19 @@ export const broadcastCases = async (req, res) => {
 	logger.info(`${trainingCases.length} training cases removed`);
 	logger.info(`Starting broadcast of ${eligibleCases.length} case(s)`);
 
-	try {
-		await broadcastNsipProjectEventBatch(eligibleCases, EventType.Publish);
-		logger.info('Broadcast completed');
-		res.status(200).json({
-			message: 'Broadcast completed',
-			foundCaseCount: casesForBroadcast.length,
-			casesNotFound: caseReferencesNotFound,
-			emptyCaseCount: emptyCases.length,
-			trainingCaseCount: trainingCases.length,
-			broadcastCaseCount: eligibleCases.length
-		});
-	} catch (error) {
-		logger.error(`Broadcast failed: ${error.message}`);
-		res.status(500).json({ error: `Broadcast failed: ${error.message}` });
+	for (const eligibleCase of eligibleCases) {
+		logger.info(`Broadcasting case with reference ${eligibleCase.reference}`);
+		await broadcastNsipProjectEvent(eligibleCase, EventType.Publish);
 	}
+
+	logger.info('Syncing of case data completed');
+
+	res.status(200).json({
+		message: 'Syncing of case data completed',
+		foundCaseCount: casesForBroadcast.length,
+		casesNotFound: caseReferencesNotFound,
+		emptyCaseCount: emptyCases.length,
+		trainingCaseCount: trainingCases.length,
+		eligibleCaseCount: eligibleCases.length
+	});
 };
