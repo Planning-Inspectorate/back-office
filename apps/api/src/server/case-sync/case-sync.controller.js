@@ -84,7 +84,7 @@ export const syncCases = async (req, res) => {
 
 	for (const eligibleCase of eligibleCases) {
 		logger.info(`Broadcasting case with reference ${eligibleCase.reference}`);
-		await broadcastNsipProjectEvent(eligibleCase, EventType.Update);
+		await broadcastNsipProjectEvent(eligibleCase, EventType.Publish);
 	}
 
 	logger.info('Syncing of case data completed');
