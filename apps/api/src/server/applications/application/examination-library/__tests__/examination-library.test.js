@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { request } from '#app-test';
 import { jest } from '@jest/globals';
+import config from '#config/config.js';
 import { databaseConnector } from '#utils/database-connector.js';
 import { sendToQueue } from '#infrastructure/service-bus-queue-client.js';
 import {
@@ -1192,6 +1193,136 @@ describe('Examination Library Routes', () => {
 				errors: 'This examination library category is not published, so cannot be unpublished'
 			});
 			expect(sendToQueue).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('GET /applications/:id/examination-library/documents/download', () => {
+		const originalBlobStorageUrl = config.blobStorageUrl;
+
+		beforeEach(() => {
+			config.blobStorageUrl = 'https://blob.example.com';
+		});
+
+		afterEach(() => {
+			config.blobStorageUrl = originalBlobStorageUrl;
+		});
+
+		it('streams a CSV of published EL documents in batches with expected headers and repository filters', async () => {
+			const batchOne = Array.from({ length: 100 }, (_, index) => ({
+				guid: `doc-${index + 1}`,
+				latestDocumentVersion: {
+					examinationRefNo: `APP-${String(index + 1).padStart(3, '0')}`,
+					publishedBlobContainer: 'published-documents',
+					publishedBlobPath: `published/doc ${index + 1}.pdf`
+				}
+			}));
+			const batchTwo = [
+				{
+					guid: 'doc-101',
+					latestDocumentVersion: {
+						examinationRefNo: 'REP1-001',
+						publishedBlobContainer: 'published-documents',
+						publishedBlobPath: 'published/rep-101.pdf'
+					}
+				}
+			];
+
+			databaseConnector.document.findMany
+				.mockResolvedValueOnce(batchOne)
+				.mockResolvedValueOnce(batchTwo);
+
+			const response = await request.get(
+				`/applications/${caseId}/examination-library/documents/download`
+			);
+
+			expect(response.status).toBe(200);
+			expect(response.headers['content-disposition']).toBe(
+				'attachment; filename=examination-library-documents-links.csv'
+			);
+			expect(response.headers['content-type']).toBe('text/csv; charset=utf-8');
+
+			const lines = response.text.trimEnd().split('\n');
+			expect(lines).toHaveLength(102);
+			expect(lines[0]).toBe('Examination library reference,Link');
+			expect(lines[1]).toBe(
+				'APP-001,https://blob.example.com/published-documents/published/doc%201.pdf'
+			);
+			expect(lines[101]).toBe(
+				'REP1-001,https://blob.example.com/published-documents/published/rep-101.pdf'
+			);
+
+			expect(databaseConnector.document.findMany).toHaveBeenNthCalledWith(1, {
+				take: 100,
+				skip: 0,
+				where: {
+					caseId,
+					isDeleted: false,
+					latestDocumentVersion: {
+						isDeleted: false,
+						publishedStatus: 'published',
+						examinationLibraryReferenceLocked: true,
+						examinationRefNo: { not: null },
+						publishedBlobContainer: { not: null },
+						publishedBlobPath: { not: null },
+						ExaminationLibraryCategory: {
+							publishedStatus: 'published'
+						}
+					}
+				},
+				select: {
+					guid: true,
+					latestDocumentVersion: {
+						select: {
+							examinationRefNo: true,
+							publishedBlobContainer: true,
+							publishedBlobPath: true
+						}
+					}
+				},
+				orderBy: [{ latestDocumentVersion: { examinationRefNo: 'asc' } }, { guid: 'asc' }]
+			});
+			expect(databaseConnector.document.findMany).toHaveBeenNthCalledWith(
+				2,
+				expect.objectContaining({
+					take: 100,
+					skip: 100
+				})
+			);
+		});
+
+		it('returns CSV header row when no eligible published EL documents exist', async () => {
+			databaseConnector.document.findMany.mockResolvedValueOnce([]);
+
+			const response = await request.get(
+				`/applications/${caseId}/examination-library/documents/download`
+			);
+
+			expect(response.status).toBe(200);
+			expect(response.headers['content-disposition']).toBe(
+				'attachment; filename=examination-library-documents-links.csv'
+			);
+			expect(response.text).toBe('Examination library reference,Link\n');
+		});
+
+		it('returns 500 when blobStorageUrl is not configured', async () => {
+			config.blobStorageUrl = '';
+
+			const response = await request.get(
+				`/applications/${caseId}/examination-library/documents/download`
+			);
+
+			expect(response.status).toBe(500);
+			expect(databaseConnector.document.findMany).not.toHaveBeenCalled();
+		});
+
+		it('returns 500 when the initial repository query fails', async () => {
+			databaseConnector.document.findMany.mockRejectedValueOnce(new Error('Database failure'));
+
+			const response = await request.get(
+				`/applications/${caseId}/examination-library/documents/download`
+			);
+
+			expect(response.status).toBe(500);
 		});
 	});
 });

@@ -2966,6 +2966,61 @@
 				}
 			}
 		},
+		"/applications/{caseId}/examination-library/documents/download": {
+			"get": {
+				"tags": ["Applications"],
+				"description": "Downloads a CSV mapping published Examination Library references to Front Office document URLs",
+				"produces": ["text/csv"],
+				"parameters": [
+					{
+						"name": "caseId",
+						"in": "path",
+						"required": true,
+						"type": "integer",
+						"description": "Application ID"
+					},
+					{
+						"name": "x-service-name",
+						"in": "header",
+						"type": "string",
+						"description": "Service name header",
+						"default": "swagger"
+					},
+					{
+						"name": "x-api-key",
+						"in": "header",
+						"type": "string",
+						"description": "API key header",
+						"default": "123"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Examination Library document links CSV"
+					},
+					"404": {
+						"description": "Application not found",
+						"schema": {
+							"type": "object",
+							"properties": {
+								"errors": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string",
+											"example": "Must be an existing application"
+										}
+									}
+								}
+							},
+							"xml": {
+								"name": "main"
+							}
+						}
+					}
+				}
+			}
+		},
 		"/applications/{caseId}/examination-library/documents/{documentGuid}/draft-reference": {
 			"get": {
 				"tags": ["Applications"],

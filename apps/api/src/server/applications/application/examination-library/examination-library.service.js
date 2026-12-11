@@ -1,8 +1,10 @@
 import BackOfficeAppError from '#utils/app-error.js';
+import config from '#config/config.js';
 import * as examinationLibraryRepository from '#repositories/examination-library.repository.js';
 import {
 	sortExaminationLibraryDocuments,
-	addDraftExaminationLibraryReferences
+	addDraftExaminationLibraryReferences,
+	mapExaminationLibraryDocumentsToCsv
 } from './examination-library.utils.js';
 import { NO_EXAMINATION_LIBRARY_CATEGORY_CODE } from './examination-library.constants.js';
 import {
@@ -257,3 +259,39 @@ export const unpublishExaminationLibraryCategory = async (caseId, categoryCode) 
 
 	return broadcastExaminationLibraryUnpublishEvent(unpublishedCategory);
 };
+
+const CSV_DOWNLOAD_BATCH_SIZE = 100;
+
+/**
+ * Stream published Examination Library document links as CSV chunks in batches.
+ *
+ * @param {number} caseId
+ * @returns {AsyncGenerator<string, void, unknown>}
+ */
+export async function* streamExaminationLibraryDocumentsCsv(caseId) {
+	if (!config.blobStorageUrl) {
+		throw new Error('Azure blob storage host is not configured');
+	}
+
+	let skip = 0;
+	let hasMore = true;
+
+	while (hasMore) {
+		const documents = await examinationLibraryRepository.getPublishedDocumentsForDownload(
+			caseId,
+			skip,
+			CSV_DOWNLOAD_BATCH_SIZE
+		);
+
+		const csvChunk = mapExaminationLibraryDocumentsToCsv(documents, {
+			includeHeader: skip === 0
+		});
+
+		if (csvChunk) {
+			yield csvChunk;
+		}
+
+		skip += CSV_DOWNLOAD_BATCH_SIZE;
+		hasMore = documents.length === CSV_DOWNLOAD_BATCH_SIZE;
+	}
+}
