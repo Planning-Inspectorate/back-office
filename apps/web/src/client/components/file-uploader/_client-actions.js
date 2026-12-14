@@ -206,6 +206,16 @@ const clientActions = (uploadForm) => {
 				reject(new Error('NO_FILE'));
 			}
 
+			const maxFiles = Number(uploadForm.dataset.maxFiles);
+			const existingFileCount = Number(uploadForm.dataset.existingFileCount ?? 0);
+
+			if (uploadForm.dataset.maxFiles !== undefined && filesNumber + existingFileCount > maxFiles) {
+				throw {
+					message: 'FILE_COUNT_EXCEEDED',
+					details: [{ message: String(maxFiles) }]
+				};
+			}
+
 			const isMultipleUploadAllowed = uploadForm.dataset.multiple === 'true';
 
 			// i.e. 1GB in bytes

@@ -8,6 +8,9 @@
 import { fireEvent, waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom';
 import initFileUploaderModule from '../file-uploader.module.js';
+import clientActions from '../_client-actions.js';
+import { webcrypto } from 'node:crypto';
+import { TextEncoder } from 'node:util';
 
 const DOM = `<div class="govuk-grid-row pins-file-upload" data-next-page-url="/applications-service/case/437/project-documentation/13/project-management/" data-case-id="437" data-folder-id="13" data-allowed-types=".pdf,application/pdf,.doc,application/msword,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.ppt,application/vnd.ms-powerpoint,.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation,.xls,application/vnd.ms-excel,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.jpg,image/jpeg,.jpeg,image/jpeg,.msg,application/vnd.ms-outlook,.mpeg,video/mpeg,.mp3,audio/mpeg,.mp4,video/mp4,.mov,video/quicktime,.png,image/png,.tif,image/tiff,.tiff,image/tiff,.prj,application/x-anjuta-project,.dbf,application/dbf,.shp,application/vnd.shp,.shx,application/vnd.shx">
 <div class="top-errors-hook"></div>
@@ -108,5 +111,95 @@ describe('file upload', () => {
 		});
 
 		expect(uploadInput.files).toHaveLength(2);
+	});
+
+	describe('file upload count validation', () => {
+		let form;
+		let actions;
+
+		beforeAll(() => {
+			global.DataTransfer = class {
+				constructor() {
+					this.files = [];
+					this.items = {
+						add: (file) => this.files.push(file),
+						remove: (index) => this.files.splice(index, 1)
+					};
+				}
+			};
+
+			global.TextEncoder = TextEncoder;
+			Object.defineProperty(global.crypto, 'subtle', {
+				value: webcrypto.subtle,
+				configurable: true
+			});
+		});
+
+		afterAll(() => {
+			delete global.DataTransfer;
+			delete global.TextEncoder;
+			delete global.crypto.subtle;
+		});
+
+		beforeEach(() => {
+			document.body.innerHTML = DOM;
+			form = document.querySelector('.pins-file-upload');
+			form.dataset.multiple = 'true';
+			form.dataset.maxFiles = '50';
+			actions = clientActions(form);
+		});
+
+		const selectFiles = async (count) => {
+			const selectedFiles = Array.from(
+				{ length: count },
+				(_, index) =>
+					new File(['test content'], `file-${index}.png`, {
+						type: 'image/png'
+					})
+			);
+			await actions.onFileSelect({
+				target: {
+					files: selectedFiles
+				}
+			});
+		};
+
+		test.each([
+			[0, 49],
+			[0, 50],
+			[45, 4],
+			[45, 5],
+			[49, 1]
+		])(
+			'should allow uploads with %i existing attachments and %i new files',
+			async (existingCount, selectedCount) => {
+				form.dataset.existingFileCount = String(existingCount);
+				await selectFiles(selectedCount);
+				const result = await actions.onSubmitValidation();
+				expect(result).toHaveLength(selectedCount);
+			}
+		);
+		test.each([
+			[0, 51],
+			[45, 6],
+			[50, 1]
+		])(
+			'should reject uploads with %i existing attachments and %i new files',
+			async (existingCount, selectedCount) => {
+				form.dataset.existingFileCount = String(existingCount);
+				await selectFiles(selectedCount);
+				await expect(actions.onSubmitValidation()).rejects.toEqual({
+					message: 'FILE_COUNT_EXCEEDED',
+					details: [{ message: '50' }]
+				});
+			}
+		);
+		test('should allow uploads when no maximum file count is configured', async () => {
+			delete form.dataset.maxFiles;
+			delete form.dataset.existingFileCount;
+			await selectFiles(51);
+			const result = await actions.onSubmitValidation();
+			expect(result).toHaveLength(51);
+		});
 	});
 });
