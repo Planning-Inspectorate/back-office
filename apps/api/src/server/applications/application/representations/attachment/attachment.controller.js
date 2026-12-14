@@ -14,8 +14,18 @@ export const addRepresentationAttachment = async ({ params, body }, response) =>
 	const { documentId } = body;
 
 	try {
-		const { id: attachmentId } = await addAttachmentRepresentation(Number(repId), documentId);
-		return response.send({ attachmentId });
+		const result = await addAttachmentRepresentation(Number(repId), documentId);
+
+		if (result === null) {
+			return response.status(400).json({
+				errors: {
+					attachment:
+						'You can upload a total maximum of 50 files. Remove some files or combine them.'
+				}
+			});
+		}
+
+		return response.send({ attachmentId: result.id });
 	} catch (error) {
 		if (error instanceof Prisma.PrismaClientKnownRequestError) {
 			if (error.code === prismaUniqueConstraintFailedCode) {
