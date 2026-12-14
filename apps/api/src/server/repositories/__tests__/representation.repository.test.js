@@ -3,7 +3,10 @@ import { jest } from '@jest/globals';
 const { databaseConnector } = await import('#utils/database-connector.js');
 
 import * as representationRepository from '../representation.repository.js';
-import { getAttachmentCountForCase } from '../representation.repository.js';
+import {
+	getAttachmentCountForCase,
+	getAttachmentCountForRepresentation
+} from '../representation.repository.js';
 
 const existingRepresentations = [{ id: 1 }, { id: 2 }];
 
@@ -958,6 +961,23 @@ describe('Representation repository', () => {
 					}
 				]
 			});
+		});
+	});
+
+	describe('getAttachmentCountForRepresentation', () => {
+		it('should return the count of non-deleted attachments for a representation', async () => {
+			const representationId = 1;
+			databaseConnector.representationAttachment.count.mockResolvedValue(5);
+			const result = await getAttachmentCountForRepresentation(representationId);
+			expect(databaseConnector.representationAttachment.count).toHaveBeenCalledWith({
+				where: {
+					representationId,
+					Document: {
+						isDeleted: false
+					}
+				}
+			});
+			expect(result).toEqual(5);
 		});
 	});
 });

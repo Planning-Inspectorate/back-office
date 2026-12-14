@@ -14,6 +14,10 @@ export const addAttachmentRepresentation = async (repId, documentId) => {
 		documentId
 	);
 
+	if (result === null) {
+		return null;
+	}
+
 	const document = await documentRepository.update(documentId, {
 		documentType: DOCUMENT_TYPES.RelevantRepresentation
 	});
