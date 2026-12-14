@@ -141,6 +141,8 @@ describe('applications examination library publish controller', () => {
 			expect(res.render).toHaveBeenCalledWith(
 				'applications/case-examination-library/examination-library-section.njk',
 				expect.objectContaining({
+					unpublishUrl:
+						'/applications-service/case/123/examination-library/category/application-documents/unpublish',
 					errors: 'Examination library category does not contain any new published documents'
 				})
 			);
@@ -203,6 +205,8 @@ describe('applications examination library publish controller', () => {
 			expect(res.render).toHaveBeenCalledWith(
 				'applications/case-examination-library/examination-library-section.njk',
 				expect.objectContaining({
+					unpublishUrl:
+						'/applications-service/case/123/examination-library/category/application-documents/unpublish',
 					errors: 'Examination library category does not contain any new published documents'
 				})
 			);
@@ -333,6 +337,8 @@ describe('applications examination library publish controller', () => {
 			expect(res.render).toHaveBeenCalledWith(
 				'applications/case-examination-library/examination-library-section.njk',
 				expect.objectContaining({
+					unpublishUrl:
+						'/applications-service/case/123/examination-library/category/application-documents/unpublish',
 					errors: 'Examination library category does not contain any new published documents'
 				})
 			);
@@ -524,6 +530,8 @@ describe('applications examination library publish controller', () => {
 			expect(res.render).toHaveBeenCalledWith(
 				'applications/case-examination-library/examination-library-section.njk',
 				expect.objectContaining({
+					unpublishUrl:
+						'/applications-service/case/123/examination-library/category/application-documents/unpublish',
 					errors: 'Examination library category does not contain any new published documents'
 				})
 			);
@@ -583,6 +591,8 @@ describe('applications examination library publish controller', () => {
 			expect(res.render).toHaveBeenCalledWith(
 				'applications/case-examination-library/examination-library-section.njk',
 				expect.objectContaining({
+					unpublishUrl:
+						'/applications-service/case/123/examination-library/category/application-documents/unpublish',
 					errors: 'Examination library category does not contain any new published documents'
 				})
 			);

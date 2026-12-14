@@ -78,8 +78,10 @@ export const getExaminationLibrarySectionViewModel = ({
 		? `${successBannerHeading}${caseTitle ? ` - ${caseTitle}` : ''} - NSIP applications`
 		: `${item.title}${caseTitle ? ` - ${caseTitle}` : ''} - NSIP applications`;
 
-	const isPublished = sectionStatus?.toLowerCase() === 'published';
-	const showFinalReference = isPublished && !isWaitingView;
+	const normalizedStatus = sectionStatus?.toLowerCase();
+	const isPublishedOrUnpublished =
+		normalizedStatus === 'published' || normalizedStatus === 'unpublished';
+	const showFinalReference = isPublishedOrUnpublished && !isWaitingView;
 
 	// TODO: Table header "Status" should be renamed to "Document status" to distinguish from category status
 	const tableHeaders = section.tableHeaders.map((header) =>
@@ -131,9 +133,9 @@ export const getExaminationLibrarySectionViewModel = ({
 
 			return tableRow;
 		}),
-		caption: isWaitingView
-			? 'Items waiting to be added to the examination library'
-			: 'Items in the examination library'
+		caption: showFinalReference
+			? 'Items in the examination library'
+			: 'Items waiting to be added to the examination library'
 	});
 
 	const sectionTable = {
