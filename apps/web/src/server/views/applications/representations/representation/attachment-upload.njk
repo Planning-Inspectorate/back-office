@@ -27,7 +27,7 @@
 				disclaimerText: "Saving files will default them to ‘Unredacted’ and ‘Not checked’",
 				multiple: true,
 				maxFiles: 50,
-				existingFileCount: representation.attachments.length
+				existingFileCount: representation.attachments | length
 			}) }}
 			<a class="govuk-link" href="{{ link }}"> Skip this step</a>
 		</div>

@@ -1340,3 +1340,19 @@ function buildOrderBy(sort) {
 function generateRepresentationReference(id) {
 	return `B${id.toString().padStart(7, '0')}`;
 }
+
+/**
+ * Returns the count of attachments, that haven't been deleted, for a given representation
+ * @param {number} representationId
+ * @returns {Promise<number>}
+ */
+export const getAttachmentCountForRepresentation = async (representationId) => {
+	return await databaseConnector.representationAttachment.count({
+		where: {
+			representationId,
+			Document: {
+				isDeleted: false
+			}
+		}
+	});
+};

@@ -194,12 +194,19 @@ describe('file upload', () => {
 				});
 			}
 		);
-		test('should allow uploads when no maximum file count is configured', async () => {
-			delete form.dataset.maxFiles;
-			delete form.dataset.existingFileCount;
-			await selectFiles(51);
-			const result = await actions.onSubmitValidation();
-			expect(result).toHaveLength(51);
-		});
+		test.each([undefined, ''])(
+			'should allow uploads when the maximum file count is not configured (%s)',
+			async (maxFiles) => {
+				if (maxFiles === undefined) {
+					delete form.dataset.maxFiles;
+				} else {
+					form.dataset.maxFiles = maxFiles;
+				}
+				delete form.dataset.existingFileCount;
+				await selectFiles(51);
+				const result = await actions.onSubmitValidation();
+				expect(result).toHaveLength(51);
+			}
+		);
 	});
 });

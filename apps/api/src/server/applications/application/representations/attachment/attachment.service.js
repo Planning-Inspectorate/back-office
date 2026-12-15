@@ -41,3 +41,11 @@ export const addAttachmentRepresentation = async (repId, documentId) => {
 export const deleteAttachmentRepresentation = async (repId, attachmentId) => {
 	return representationsRepository.deleteApplicationRepresentationAttachment(repId, attachmentId);
 };
+
+/**
+ * @param {number} repId
+ * @return {Promise<number>}
+ */
+export const getAttachmentCount = async (repId) => {
+	return await representationsRepository.getAttachmentCountForRepresentation(Number(repId));
+};

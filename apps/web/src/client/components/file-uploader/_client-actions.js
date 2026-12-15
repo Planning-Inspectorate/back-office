@@ -203,13 +203,17 @@ const clientActions = (uploadForm) => {
 			const filesNumber = filesToUpload.length;
 
 			if (filesNumber === 0) {
-				reject(new Error('NO_FILE'));
+				return reject(new Error('NO_FILE'));
 			}
 
 			const maxFiles = Number(uploadForm.dataset.maxFiles);
 			const existingFileCount = Number(uploadForm.dataset.existingFileCount ?? 0);
 
-			if (uploadForm.dataset.maxFiles !== undefined && filesNumber + existingFileCount > maxFiles) {
+			if (
+				Number.isInteger(maxFiles) &&
+				maxFiles > 0 &&
+				filesNumber + existingFileCount > maxFiles
+			) {
 				throw {
 					message: 'FILE_COUNT_EXCEEDED',
 					details: [{ message: String(maxFiles) }]
