@@ -47,6 +47,7 @@ const fixtureKeyDates = {
 		dateSection58NoticeReceived: randomDateOrNull(),
 		confirmedStartOfExamination: randomDateOrNull(),
 		rule8LetterPublishDate: randomDateOrNull(),
+		exAAnticipatedExaminationCloseDate: randomDateOrNull(),
 		deadlineForCloseOfExamination: randomDateOrNull(),
 		dateTimeExaminationEnds: randomDateOrNull(),
 		stage4ExtensionToExamCloseDate: randomDateOrNull()

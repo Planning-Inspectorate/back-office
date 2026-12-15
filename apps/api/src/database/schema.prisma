@@ -143,11 +143,11 @@ model ApplicationDetails {
   dateSection58NoticeReceived                       DateTime?
   confirmedStartOfExamination                       DateTime?
   rule8LetterPublishDate                            DateTime?
+  exAAnticipatedExaminationCloseDate                DateTime?
   deadlineForCloseOfExamination                     DateTime?
   dateTimeExaminationEnds                           DateTime?
   stage4ExtensionToExamCloseDate                    DateTime?
   exAAnticipatedRecommendationDate                  DateTime?
-  exAAnticipatedExaminationCloseDate                DateTime?
   deadlineForSubmissionOfRecommendation             DateTime?
   dateOfRecommendations                             DateTime?
   stage5ExtensionToRecommendationDeadline           DateTime?

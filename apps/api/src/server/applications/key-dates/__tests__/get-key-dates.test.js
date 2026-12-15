@@ -15,7 +15,8 @@ describe('Test Retrieval of Key Dates', () => {
 			datePINSFirstNotifiedOfProject: new Date(2023, 1, 1),
 			dateProjectAppearsOnWebsite: new Date(2023, 1, 1),
 			submissionAtPublished: 'Q3 2025',
-			estimatedPrelimMeetingDate
+			estimatedPrelimMeetingDate,
+			exAAnticipatedExaminationCloseDate: new Date(2024, 0, 1)
 		};
 
 		databaseConnector.applicationDetails.findUnique.mockResolvedValue(keyDatesInDatabase);
@@ -35,7 +36,9 @@ describe('Test Retrieval of Key Dates', () => {
 			preExamination: {
 				estimatedPrelimMeetingDate: 1_690_416_000
 			},
-			examination: {},
+			examination: {
+				exAAnticipatedExaminationCloseDate: 1_704_067_200
+			},
 			recommendation: {},
 			decision: {},
 			postDecision: {},

@@ -11,7 +11,8 @@ const estimatedPrelimMeetingDate = new Date(Date.UTC(2023, 6, 27));
 const updatedDateFromDatabase = {
 	datePINSFirstNotifiedOfProject: new Date(2023, 1, 1),
 	dateProjectAppearsOnWebsite: new Date(2023, 1, 1),
-	estimatedPrelimMeetingDate
+	estimatedPrelimMeetingDate,
+	exAAnticipatedExaminationCloseDate: new Date(2024, 0, 1)
 };
 
 const updatedDateResponse = {
@@ -23,7 +24,9 @@ const updatedDateResponse = {
 	preExamination: {
 		estimatedPrelimMeetingDate: 1_690_416_000
 	},
-	examination: {},
+	examination: {
+		exAAnticipatedExaminationCloseDate: 1_704_067_200
+	},
 	recommendation: {},
 	decision: {},
 	postDecision: {},
@@ -50,6 +53,9 @@ describe('Test Updating Key Dates', () => {
 			},
 			preExamination: {
 				estimatedPrelimMeetingDate: 1_690_416_000
+			},
+			examination: {
+				exAAnticipatedExaminationCloseDate: 1_704_067_200
 			}
 		};
 
@@ -115,6 +121,7 @@ describe('Test Updating Key Dates', () => {
 						extensionToDateRelevantRepresentationsClose: null,
 						notificationDateForPMAndEventsDirectlyFollowingPM: null,
 						estimatedPrelimMeetingDate,
+						exAAnticipatedExaminationCloseDate: new Date(2024, 0, 1),
 						preliminaryMeetingStartDate: null,
 						jRPeriodEndDate: null,
 						subSectorId: 1,
@@ -156,7 +163,8 @@ describe('Test Updating Key Dates', () => {
 						dateProjectAppearsOnWebsite: new Date(2023, 1, 1),
 						submissionAtPublished: 'Q3 2025',
 						submissionAtInternal: null,
-						estimatedPrelimMeetingDate
+						estimatedPrelimMeetingDate,
+						exAAnticipatedExaminationCloseDate: new Date(2024, 0, 1)
 					}
 				}
 			},
@@ -191,6 +199,7 @@ describe('Test Updating Key Dates', () => {
 				sector: 'BC - Business and Commercial',
 				stage: 'draft',
 				estimatedPrelimMeetingDate: estimatedPrelimMeetingDate.toISOString(),
+				exAAnticipatedExaminationCloseDate: new Date(2024, 0, 1).toISOString(),
 				meetings: [],
 				invoices: [],
 				caseManagerIds: [],
