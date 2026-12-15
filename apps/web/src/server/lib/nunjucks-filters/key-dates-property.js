@@ -107,7 +107,7 @@ const propertyToName = {
 	rule8LetterPublishDate: 'Rule 8 letter published',
 	exAAnticipatedExaminationCloseDate: 'Examining Authority anticipated close of examination',
 	deadlineForCloseOfExamination: 'Statutory deadline for close of examination',
-	deadlineForCloseOfExamination_label: 'This will be 6 months after the examination started',
+	deadlineForCloseOfExamination_label: 'This will be 6 months after the examination start date',
 	dateTimeExaminationEnds: 'Examination closed',
 	dateTimeExaminationEnds_label:
 		'Only enter this date after the examination has closed. You may need to update the case stage when adding in this date',
