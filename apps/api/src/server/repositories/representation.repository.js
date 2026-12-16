@@ -542,31 +542,40 @@ function buildSearch(rawSearchTerm) {
  * @returns {Promise<*>}
  */
 export const addApplicationRepresentationAttachment = async (representationId, documentId) => {
-	const representation = await getFirstById(representationId);
+	return await databaseConnector.$transaction(
+		async (tx) => {
+			const attachmentCount = await getAttachmentCountForRepresentation(representationId, tx);
 
-	const transactionItems = [
-		databaseConnector.representationAttachment.create({
-			data: {
-				documentGuid: documentId,
-				representationId
+			if (attachmentCount >= 50) {
+				return null;
 			}
-		})
-	];
 
-	if (representation.status === RELEVANT_REPRESENTATION_STATUS_MAP.PUBLISHED)
-		transactionItems.push(
-			databaseConnector.representation.update({
-				where: { id: representation.id },
+			const representation = await tx.representation.findFirst({
+				where: { id: representationId }
+			});
+
+			const representationAttachmentCreateResult = await tx.representationAttachment.create({
 				data: {
-					unpublishedUpdates: true
+					documentGuid: documentId,
+					representationId
 				}
-			})
-		);
+			});
 
-	const [representationAttachmentCreateResult] =
-		await databaseConnector.$transaction(transactionItems);
+			if (representation.status === RELEVANT_REPRESENTATION_STATUS_MAP.PUBLISHED) {
+				await tx.representation.update({
+					where: { id: representation.id },
+					data: {
+						unpublishedUpdates: true
+					}
+				});
+			}
 
-	return representationAttachmentCreateResult;
+			return representationAttachmentCreateResult;
+		},
+		{
+			isolationLevel: 'Serializable'
+		}
+	);
 };
 
 /**
@@ -1344,10 +1353,14 @@ function generateRepresentationReference(id) {
 /**
  * Returns the count of attachments, that haven't been deleted, for a given representation
  * @param {number} representationId
+ * @param {import('#database-client').Prisma.TransactionClient} [tx]
  * @returns {Promise<number>}
  */
-export const getAttachmentCountForRepresentation = async (representationId) => {
-	return await databaseConnector.representationAttachment.count({
+export const getAttachmentCountForRepresentation = async (
+	representationId,
+	tx = databaseConnector
+) => {
+	return await tx.representationAttachment.count({
 		where: {
 			representationId,
 			Document: {

@@ -120,6 +120,9 @@ describe('Post Application Representation Attachment', () => {
 				}
 			});
 			expect(databaseConnector.representationAttachment.create).not.toHaveBeenCalled();
+			expect(databaseConnector.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+				isolationLevel: 'Serializable'
+			});
 		}
 	);
 });

@@ -14,6 +14,10 @@ export const addAttachmentRepresentation = async (repId, documentId) => {
 		documentId
 	);
 
+	if (result === null) {
+		return null;
+	}
+
 	const document = await documentRepository.update(documentId, {
 		documentType: DOCUMENT_TYPES.RelevantRepresentation
 	});
@@ -40,12 +44,4 @@ export const addAttachmentRepresentation = async (repId, documentId) => {
  * */
 export const deleteAttachmentRepresentation = async (repId, attachmentId) => {
 	return representationsRepository.deleteApplicationRepresentationAttachment(repId, attachmentId);
-};
-
-/**
- * @param {number} repId
- * @return {Promise<number>}
- */
-export const getAttachmentCount = async (repId) => {
-	return await representationsRepository.getAttachmentCountForRepresentation(Number(repId));
 };

@@ -1,7 +1,6 @@
 import {
 	addAttachmentRepresentation,
-	deleteAttachmentRepresentation,
-	getAttachmentCount
+	deleteAttachmentRepresentation
 } from './attachment.service.js';
 import { Prisma } from '#database-client';
 
@@ -15,21 +14,18 @@ export const addRepresentationAttachment = async ({ params, body }, response) =>
 	const { documentId } = body;
 
 	try {
-		const attachmentCount = await getAttachmentCount(repId);
+		const result = await addAttachmentRepresentation(Number(repId), documentId);
 
-		if (attachmentCount >= 50) {
-			return response
-				.status(400)
-				.json({
-					errors: {
-						attachment:
-							'You can upload a total maximum of 50 files. Remove some files or combine them.'
-					}
-				});
+		if (result === null) {
+			return response.status(400).json({
+				errors: {
+					attachment:
+						'You can upload a total maximum of 50 files. Remove some files or combine them.'
+				}
+			});
 		}
 
-		const { id: attachmentId } = await addAttachmentRepresentation(Number(repId), documentId);
-		return response.send({ attachmentId });
+		return response.send({ attachmentId: result.id });
 	} catch (error) {
 		if (error instanceof Prisma.PrismaClientKnownRequestError) {
 			if (error.code === prismaUniqueConstraintFailedCode) {
