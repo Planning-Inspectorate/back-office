@@ -1,5 +1,8 @@
 import { getExaminationLibraryIndexViewModel } from './applications-examination-library-index.view-model.js';
-import { getExaminationLibraryCategories } from './applications-examination-library.service.js';
+import {
+	getExaminationLibraryCategories,
+	streamExaminationLibraryDocuments
+} from './applications-examination-library.service.js';
 
 /**
  * Get Examination Library index page
@@ -19,4 +22,28 @@ export async function getExaminationLibraryIndex(request, response) {
 			categories
 		})
 	);
+}
+
+/**
+ * Proxy Examination Library published document links CSV download from the API.
+ *
+ * @param {import('express').Request<{ caseId: string }>} request
+ * @param {import('express').Response<any, { caseId: number }>} response
+ */
+export async function downloadExaminationLibraryDocuments(request, response) {
+	const caseId = response.locals?.caseId || Number(request.params?.caseId);
+	const downloadStream = streamExaminationLibraryDocuments(caseId);
+
+	await new Promise((resolve, reject) => {
+		downloadStream.on('error', reject);
+		response.on('error', reject);
+		response.on('finish', () => resolve(undefined));
+		response.on('close', () => {
+			if (!response.writableFinished) {
+				downloadStream.destroy();
+				resolve(undefined);
+			}
+		});
+		downloadStream.pipe(response);
+	});
 }

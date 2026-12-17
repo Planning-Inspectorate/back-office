@@ -313,3 +313,60 @@ export const createCategory = (category, db = databaseConnector) => {
 		data: category
 	});
 };
+
+/**
+ * Get paginated published Examination Library documents eligible for CSV link export.
+ * Excludes deleted documents/versions, unlocked or unpublished documents, and documents
+ * whose Examination Library category is not currently published.
+ *
+ * @param {number} caseId
+ * @param {number} skip
+ * @param {number} take
+ * @returns {import('#database-client').PrismaPromise<Array<{
+ *   guid: string,
+ *   latestDocumentVersion: {
+ *     examinationRefNo: string | null,
+ *     publishedBlobContainer: string | null,
+ *     publishedBlobPath: string | null
+ *   } | null
+ * }>>}
+ */
+export const getPublishedDocumentsForDownload = (caseId, skip, take) => {
+	return databaseConnector.document.findMany({
+		take,
+		skip,
+		where: {
+			caseId,
+			isDeleted: false,
+			latestDocumentVersion: {
+				isDeleted: false,
+				publishedStatus: 'published',
+				examinationLibraryReferenceLocked: true,
+				examinationRefNo: { not: null },
+				publishedBlobContainer: { not: null },
+				publishedBlobPath: { not: null },
+				ExaminationLibraryCategory: {
+					publishedStatus: 'published'
+				}
+			}
+		},
+		select: {
+			guid: true,
+			latestDocumentVersion: {
+				select: {
+					examinationRefNo: true,
+					publishedBlobContainer: true,
+					publishedBlobPath: true
+				}
+			}
+		},
+		orderBy: [
+			{
+				latestDocumentVersion: {
+					examinationRefNo: 'asc'
+				}
+			},
+			{ guid: 'asc' }
+		]
+	});
+};

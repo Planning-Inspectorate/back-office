@@ -1,3 +1,5 @@
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import BackOfficeAppError from '#utils/app-error.js';
 import {
 	getExaminationLibraryCategories,
@@ -5,7 +7,8 @@ import {
 	getExaminationLibraryDocuments,
 	getExaminationLibraryDocumentDraftReference,
 	publishExaminationLibraryCategory,
-	unpublishExaminationLibraryCategory
+	unpublishExaminationLibraryCategory,
+	streamExaminationLibraryDocumentsCsv
 } from './examination-library.service.js';
 import { sortByFromQuery } from '#utils/query/sort-by.js';
 
@@ -188,4 +191,34 @@ export const unpublishExaminationLibraryCategoryHandler = async (req, res) => {
 	}
 
 	return res.send(unpublishedCategory);
+};
+
+/**
+ * Streams a CSV of published Examination Library document references and blob links.
+ *
+ * @type {import('express').RequestHandler}
+ */
+export const downloadExaminationLibraryDocumentsHandler = async (req, res) => {
+	const caseId = Number(req.params.id);
+	const csvIterator = streamExaminationLibraryDocumentsCsv(caseId);
+
+	// Pull the first chunk before sending headers so config or initial DB errors return HTTP 500
+	const firstChunk = await csvIterator.next();
+
+	res.set('Content-Disposition', 'attachment; filename=examination-library-documents-links.csv');
+	res.set('Content-Type', 'text/csv');
+
+	if (firstChunk.done) {
+		res.end();
+		return;
+	}
+
+	const csvStream = Readable.from(
+		(async function* () {
+			yield firstChunk.value;
+			yield* csvIterator;
+		})()
+	);
+
+	await pipeline(csvStream, res);
 };

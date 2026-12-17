@@ -12,6 +12,9 @@ describe('applications examination library index view model', () => {
 			const result = getExaminationLibraryIndexViewModel({ caseId });
 
 			expect(result.selectedPageType).toEqual('examination-library');
+			expect(result.downloadUrl).toEqual(
+				`/applications-service/case/${caseId}/examination-library/documents/download`
+			);
 			expect(result.sections).toHaveLength(examinationLibrarySections.length);
 			expect(result.sections.map((section) => section.slug)).toEqual(
 				examinationLibrarySections.map((section) => section.slug)

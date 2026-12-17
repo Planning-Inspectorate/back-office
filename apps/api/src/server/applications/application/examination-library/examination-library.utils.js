@@ -1,3 +1,6 @@
+import { stringify } from 'csv-stringify/sync';
+import { buildBlobUri } from '#infrastructure/payload-builders/nsip-document.js';
+
 /**
  * @typedef {import('#database-client').Prisma.DocumentGetPayload<{
  * 	include: {
@@ -328,4 +331,50 @@ export const generateExaminationLibraryCategoryCode = (templateType, name, exist
 	}
 
 	return null;
+};
+
+const CSV_COLUMNS = ['Examination library reference', 'Link'];
+
+/**
+ * Map Examination Library documents to CSV text for Word hyperlink auto-insertion.
+ * Normalizes blob URLs without double-encoding already-encoded paths.
+ *
+ * @param {Array<{
+ *   latestDocumentVersion: {
+ *     examinationRefNo: string | null,
+ *     publishedBlobContainer: string | null,
+ *     publishedBlobPath: string | null
+ *   } | null
+ * }>} documents
+ * @param {{ includeHeader?: boolean }} [options]
+ * @returns {string}
+ */
+export const mapExaminationLibraryDocumentsToCsv = (documents, { includeHeader = false } = {}) => {
+	const rows = documents.reduce((acc, doc) => {
+		const version = doc.latestDocumentVersion;
+		const reference = version?.examinationRefNo?.trim();
+		const rawUrl = buildBlobUri(
+			version?.publishedBlobContainer?.trim() || null,
+			version?.publishedBlobPath?.trim() || null
+		);
+
+		if (reference && rawUrl) {
+			acc.push({
+				'Examination library reference': reference,
+				Link: URL.canParse(rawUrl) ? new URL(rawUrl).href : encodeURI(rawUrl)
+			});
+		}
+
+		return acc;
+	}, /** @type {Array<{ 'Examination library reference': string, Link: string }>} */ ([]));
+
+	if (!rows.length && !includeHeader) {
+		return '';
+	}
+
+	return stringify(rows, {
+		header: includeHeader,
+		columns: CSV_COLUMNS,
+		escape_formulas: true
+	});
 };
