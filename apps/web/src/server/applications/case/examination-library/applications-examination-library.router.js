@@ -10,6 +10,10 @@ const applicationsExamLibraryRouter = createRouter({ mergeParams: true });
 applicationsExamLibraryRouter.route('/').get(asyncHandler(controller.getExaminationLibraryIndex));
 
 applicationsExamLibraryRouter
+	.route('/documents/download')
+	.get(asyncHandler(controller.downloadExaminationLibraryDocuments));
+
+applicationsExamLibraryRouter
 	.route('/category/:slug')
 	.get(asyncHandler(sectionController.getExaminationLibrarySection));
 
