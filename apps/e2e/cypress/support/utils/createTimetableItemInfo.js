@@ -3,10 +3,9 @@ import { faker } from '@faker-js/faker';
 import { getShortFormattedDate } from './utils.js';
 
 export const timetableItem = () => {
-	const now = Date.now();
 	const currentYear = new Date().getFullYear();
 
-	const itemName = `Test_Item_${now}`;
+	const itemName = `Deadline ${faker.number.int({ min: 1, max: 99 })}`;
 	Cypress.env('currentCreatedItem', itemName);
 	const description = `Exam timetable description
   * Exam timetable item`;
