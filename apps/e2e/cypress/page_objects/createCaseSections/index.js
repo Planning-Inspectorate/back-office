@@ -12,6 +12,7 @@ export * from './geographicalInformation';
 export * from './keyDates';
 export * from './nameAndDescription';
 export * from './projectEmail';
+export * from './projectType';
 export * from './regions';
 export * from './sector';
 export * from './subSector';

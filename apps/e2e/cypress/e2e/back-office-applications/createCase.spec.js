@@ -52,6 +52,18 @@ describe('Create A Case', () => {
 			createCasePage.validateErrorMessage('Choose the subsector of the project');
 			createCasePage.sections.subSector.chooseSubsector(projectInfo.sector, projectInfo.subsector);
 			createCasePage.clickSaveAndContinue();
+			// Energy -> Generating Stations introduces an extra project type step before geographical information
+			if (projectInfo.subsector === 'Generating Stations') {
+				applicationsHomePage.verifyPageTitle('Choose a project type - Create new case');
+				createCasePage.clickSaveAndContinue();
+				applicationsHomePage.verifyPageTitle('Choose a project type - Create new case', {
+					error: true
+				});
+				createCasePage.validateErrorMessageCountOnPage(1);
+				createCasePage.validateErrorMessage('Choose the project type');
+				createCasePage.sections.projectType.chooseProjectType(projectInfo.projectType);
+				createCasePage.clickSaveAndContinue();
+			}
 			applicationsHomePage.verifyPageTitle('Enter geographical information - Create new case');
 
 			createCasePage.clickSaveAndContinue();
