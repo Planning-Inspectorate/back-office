@@ -5,10 +5,12 @@
 // TODO: check why jset functions are not recognised by ESLINT
 // @ts-nocheck
 /* eslint-disable no-undef */
+import { jest } from '@jest/globals';
 import { fireEvent, waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom';
 import initFileUploaderModule from '../file-uploader.module.js';
 import clientActions from '../_client-actions.js';
+import { relevantRepresentationsAttachmentUpload } from '../_relevant_representations_attachment.js';
 import { webcrypto } from 'node:crypto';
 import { TextEncoder } from 'node:util';
 
@@ -208,5 +210,76 @@ describe('file upload', () => {
 				expect(result).toHaveLength(51);
 			}
 		);
+	});
+
+	describe('representation attachment count', () => {
+		let form;
+		const originalFetch = global.fetch;
+		const originalUrl = window.location.href;
+		beforeEach(() => {
+			document.body.innerHTML = DOM;
+			form = document.querySelector('.pins-file-upload');
+			form.dataset.existingFileCount = '45';
+			window.history.replaceState(
+				{},
+				'',
+				'/applications-service/case/437/relevant-representations/attachment-upload?repId=1'
+			);
+			global.fetch = jest.fn();
+		});
+		afterEach(() => {
+			global.fetch = originalFetch;
+			window.history.replaceState({}, '', originalUrl);
+		});
+		test('should increment the existing file count when an attachment is created', async () => {
+			global.fetch.mockResolvedValue({
+				ok: true,
+				json: async () => ({ attachmentId: 1 })
+			});
+			await relevantRepresentationsAttachmentUpload({ documents: [{ GUID: '1' }] }, form);
+			expect(form.dataset.existingFileCount).toBe('46');
+		});
+		test('should not increment the existing file count when attachment creation fails', async () => {
+			const json = jest.fn();
+			global.fetch.mockResolvedValue({
+				ok: false,
+				json
+			});
+			await relevantRepresentationsAttachmentUpload({ documents: [{ GUID: '1' }] }, form);
+			expect(form.dataset.existingFileCount).toBe('45');
+			expect(json).not.toHaveBeenCalled();
+		});
+		test('should only increment the existing file count for successful attachments', async () => {
+			global.fetch
+				.mockResolvedValueOnce({
+					ok: true,
+					json: async () => ({ attachmentId: 1 })
+				})
+				.mockResolvedValueOnce({
+					ok: false
+				})
+				.mockResolvedValueOnce({
+					ok: true,
+					json: async () => ({ attachmentId: 2 })
+				});
+			await relevantRepresentationsAttachmentUpload(
+				{
+					documents: [{ GUID: '1' }, { GUID: '2' }, { GUID: '3' }]
+				},
+				form
+			);
+			expect(form.dataset.existingFileCount).toBe('47');
+			expect(global.fetch).toHaveBeenCalledTimes(3);
+		});
+		test('should not increment the existing file count when no attachment ID is returned', async () => {
+			global.fetch.mockResolvedValue({
+				ok: true,
+				json: async () => ({
+					error: 'failed to create a representation attachment'
+				})
+			});
+			await relevantRepresentationsAttachmentUpload({ documents: [{ GUID: '1' }] }, form);
+			expect(form.dataset.existingFileCount).toBe('45');
+		});
 	});
 });

@@ -28,12 +28,14 @@ export const relevantRepresentationsAttachmentUpload = async (uploadInfo, upload
 				body: JSON.stringify({ documentId: document.GUID })
 			});
 
-			const result = await response.json();
+			if (response.ok) {
+				const result = await response.json();
 
-			if (response.ok && result.attachmentId) {
-				uploadForm.dataset.existingFileCount = String(
-					Number(uploadForm.dataset.existingFileCount ?? 0) + 1
-				);
+				if (result.attachmentId != null) {
+					uploadForm.dataset.existingFileCount = String(
+						Number(uploadForm.dataset.existingFileCount ?? 0) + 1
+					);
+				}
 			}
 		}
 	}
