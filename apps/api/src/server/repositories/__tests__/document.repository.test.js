@@ -4,6 +4,8 @@ import {
 	getById,
 	getByCaseId,
 	getDocumentsInFolder,
+	getDocumentsInCase,
+	getDocumentsCountInCase,
 	deleteDocument
 } from '../document.repository.js';
 const { databaseConnector } = await import('#utils/database-connector.js');
@@ -142,6 +144,27 @@ describe('Document Repository', () => {
 			databaseConnector.document.delete.mockRejectedValue(new Error('Database error'));
 
 			await expect(deleteDocument('123')).rejects.toThrow('Database error');
+		});
+	});
+
+	describe('document search', () => {
+		it('includes the latest version EL reference in the results and count queries', async () => {
+			const criteria = 'APP-003';
+			databaseConnector.document.findMany.mockResolvedValue([]);
+			databaseConnector.document.count.mockResolvedValue(0);
+			await getDocumentsInCase(1, criteria, 2, 0, 10);
+			await getDocumentsCountInCase(1, criteria, 2);
+			const [{ where }] = databaseConnector.document.findMany.mock.calls[0];
+			expect(where.AND.OR).toEqual(
+				expect.arrayContaining([
+					{
+						latestDocumentVersion: {
+							OR: expect.arrayContaining([{ examinationRefNo: { contains: criteria } }])
+						}
+					}
+				])
+			);
+			expect(databaseConnector.document.count).toHaveBeenCalledWith({ where });
 		});
 	});
 });

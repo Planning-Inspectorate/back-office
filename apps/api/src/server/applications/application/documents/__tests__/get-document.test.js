@@ -151,6 +151,7 @@ describe('GET search for non S51 Advice documents in a case', () => {
 						{
 							latestDocumentVersion: {
 								OR: [
+									{ examinationRefNo: { contains: 'testfile' } },
 									{ fileName: { contains: 'testfile' } },
 									{ description: { contains: 'testfile' } },
 									{ representative: { contains: 'testfile' } },

@@ -119,6 +119,7 @@ describe('Representation repository', () => {
 				caseId: 1,
 				OR: [
 					{ reference: { contains: 'James Bond' } },
+					{ examinationLibraryRefNo: { contains: 'James Bond' } },
 					{ originalRepresentation: { contains: 'James Bond' } },
 					{ editedRepresentation: { contains: 'James Bond' } },
 					{

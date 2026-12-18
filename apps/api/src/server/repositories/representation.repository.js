@@ -515,6 +515,11 @@ function buildSearch(rawSearchTerm) {
 				}
 			},
 			{
+				examinationLibraryRefNo: {
+					contains: searchTerm
+				}
+			},
+			{
 				originalRepresentation: {
 					contains: searchTerm
 				}
