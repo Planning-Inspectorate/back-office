@@ -252,51 +252,6 @@
 				}
 			}
 		},
-		"/migration/case-broadcast": {
-			"post": {
-				"tags": ["Migration"],
-				"description": "Broadcast data for published cases",
-				"parameters": [
-					{
-						"name": "caseReferences",
-						"in": "query",
-						"type": "string",
-						"required": false
-					},
-					{
-						"name": "includeUnpublishedChanges",
-						"in": "query",
-						"type": "boolean",
-						"required": false
-					},
-					{
-						"name": "x-service-name",
-						"in": "header",
-						"type": "string",
-						"description": "Service name header",
-						"default": "swagger"
-					},
-					{
-						"name": "x-api-key",
-						"in": "header",
-						"type": "string",
-						"description": "API key header",
-						"default": "123"
-					}
-				],
-				"responses": {
-					"200": {
-						"description": "Broadcast successful"
-					},
-					"404": {
-						"description": "No case data found"
-					},
-					"500": {
-						"description": "Broadcast failed"
-					}
-				}
-			}
-		},
 		"/migration/historical-gis-boundaries-insert": {
 			"post": {
 				"tags": ["Migration"],
@@ -7688,6 +7643,48 @@
 						"schema": {
 							"$ref": "#/definitions/InternalError"
 						}
+					}
+				}
+			}
+		},
+		"/case-sync": {
+			"post": {
+				"tags": ["Case sync"],
+				"description": "Sync data for published cases",
+				"parameters": [
+					{
+						"name": "caseReferences",
+						"in": "query",
+						"type": "string",
+						"required": false
+					},
+					{
+						"name": "includeUnpublishedChanges",
+						"in": "query",
+						"type": "boolean",
+						"required": false
+					},
+					{
+						"name": "x-service-name",
+						"in": "header",
+						"type": "string",
+						"description": "Service name header",
+						"default": "swagger"
+					},
+					{
+						"name": "x-api-key",
+						"in": "header",
+						"type": "string",
+						"description": "API key header",
+						"default": "123"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Syncing of case data completed"
+					},
+					"404": {
+						"description": "No case data found"
 					}
 				}
 			}

@@ -748,6 +748,7 @@ export const getCasesForBroadcast = async (caseReferencesArray, includeUnpublish
 			},
 			CaseStatus: { where: { valid: true } },
 			CasePublishedState: { orderBy: { createdAt: 'desc' } },
+			applicant: { include: { address: true } },
 			gridReference: true,
 			ProjectTeam: { orderBy: { createdAt: 'desc' } },
 			invoice: { orderBy: { createdAt: 'desc' } },
