@@ -26,10 +26,12 @@ The current node version can be found in the package.json at the root of the pro
 Example node installation, using `nvm`:
 
 ```
-nvm install 22
-nvm use 22
-nvm alias default 22
+nvm install 26.15.1
+nvm use 26.15.1
+nvm alias default 26.15.1
 ```
+
+> On Linux/WSL (e.g. Ubuntu 22.04), Node.js 26 requires `libatomic1` (`sudo apt-get update && sudo apt-get install -y libatomic1`).
 
 ### Database Setup
 
@@ -127,7 +129,7 @@ Install Azure Data Studio, and after setting up the database in Docker as descri
 The `api` app needs to know how to connect to the database. Copy the `.env.example` to `.env` in `apps/api` and replace `<YourStrong@Passw0rd>` in `DATABASE_URL`.
 
 ```
-DATABASE_URL="sqlserver://0.0.0.0:1433;database=pins_development;user=sa;password=<YourStrong@Passw0rd>;trustServerCertificate=true"
+DATABASE_URL="sqlserver://localhost:1433;database=pins_development;user=sa;password=<YourStrong@Passw0rd>;trustServerCertificate=true"
 ```
 
 #### Schema & Seed Data
