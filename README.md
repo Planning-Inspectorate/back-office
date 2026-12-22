@@ -10,7 +10,7 @@ Most of the apps are built with [Express.js](https://expressjs.com/), and the fr
 - [Tests](#tests)
 - [API Documentation](#api-documentation)
 - [Style Guide](#style-guide)
-- [Architechture diagrams](#architecture)
+- [Architecture diagrams](#architecture)
 
 ## Getting Started
 
@@ -117,7 +117,7 @@ Install Azure Data Studio, and after setting up the database in Docker as descri
 **Server:** localhost, 1433
 **Authentication type:** SQL Login
 **User name:** sa
-**Password:** <YourStrong@Password>
+**Password:** <YourStrong@Passw0rd>
 **Database:** pins_development
 **Trust server certificate:** True
 
@@ -235,7 +235,7 @@ npm run dev
 
 ## Architecture
 
-The architecture of the applications service and it's relationships with other systems can be viewed through interactive [C4 Model diagrams](https://c4model.com) held as [Structizier](https://docs.structurizr.com) code in the `workspace.dsl` file
+The architecture of the applications service and it's relationships with other systems can be viewed through interactive [C4 Model diagrams](https://c4model.com) held as [Structurizr](https://docs.structurizr.com) code in the `workspace.dsl` file
 
 This can be viewed locally through an interactive web interface by running `npm run c4`
 
@@ -250,7 +250,7 @@ There is also a deployed version of the C4 model available [here](https://planni
 npm run build
 ```
 
-This will run the build process via Turbo, getting the benefit of speed and caching. All static assets will combiled in production mode and all requried distribution folders will be created.
+This will run the build process via Turbo, getting the benefit of speed and caching. All static assets will be compiled in production mode and all required distribution folders will be created.
 
 ## Tests
 
@@ -313,7 +313,7 @@ docker build . -t pins-back-office-api -f apps/api/Dockerfile
 docker container run -dp 3000:3000 -t pins-back-office-api
 ```
 
-which should create and run a container at `http://0.0.0.0:3000` on your machine.
+which should create and run a container at `http://localhost:3000` on your machine.
 
 #### Web
 
@@ -335,11 +335,11 @@ docker build . -t pins-back-office-document-storage -f apps/document-storage/Doc
 docker container run -dp 3001:3001 -t pins-back-office-document-storage
 ```
 
-which should create and run a container at `http://0.0.0.0:3001` on your machine.
+which should create and run a container at `http://localhost:3001` on your machine.
 
 ## Feature Flags
 
-To start working with Feature Flags add the env variables below to the the `.env` files in `apps/api`, `apps/web` and `apps/e2e` and replace `<connection string>` in `PINS_FEATURE_FLAG_AZURE_CONNECTION_STRING`
+To start working with Feature Flags add the env variables below to the `.env` files in `apps/api`, `apps/web` and `apps/e2e` and replace `<connection string>` in `PINS_FEATURE_FLAG_AZURE_CONNECTION_STRING`
 
 ```shell
 PINS_FEATURE_FLAG_AZURE_CONNECTION_STRING="<connection string>"
