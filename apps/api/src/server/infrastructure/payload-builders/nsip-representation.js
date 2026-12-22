@@ -19,6 +19,14 @@ export const buildNsipRepresentationPayload = (representation) => {
 	const redacted = Boolean(representation.redacted);
 	const lastRepresentativeAction = redacted && representation.representationActions[0];
 
+	const getPublishedAttachmentIds = (representation) => {
+		const attachments = representation?.attachments || [];
+		const publishedAttachments = attachments.filter(
+			(attachment) => attachment?.Document?.latestDocumentVersion?.publishedStatus === 'published'
+		);
+		return publishedAttachments.map((attachment) => attachment.documentGuid);
+	};
+
 	let nsipRepresentation = {
 		representationId: representation.id,
 		referenceId: representation.reference,
@@ -43,7 +51,7 @@ export const buildNsipRepresentationPayload = (representation) => {
 		registerFor: null, // unused in CBOS - used in FO journey only
 		dateReceived: representation.received?.toISOString() ?? '',
 		useOfAI: representation.useOfAI?.toLowerCase() ?? null,
-		attachmentIds: representation.attachments?.map((attachment) => attachment.documentGuid)
+		attachmentIds: getPublishedAttachmentIds(representation)
 	};
 
 	if (redacted) {

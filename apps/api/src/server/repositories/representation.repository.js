@@ -165,7 +165,8 @@ export const getById = async (id) =>
 							isDeleted: true,
 							latestDocumentVersion: {
 								select: {
-									fileName: true
+									fileName: true,
+									publishedStatus: true
 								}
 							}
 						}
@@ -619,6 +620,19 @@ export const deleteApplicationRepresentationAttachment = async (repId, attachmen
 		await databaseConnector.$transaction(transactionItems);
 
 	return representationAttachmentDeleteResult;
+};
+
+/**
+ *
+ * @param {Array} guids
+ * @returns {Promise<*>}
+ */
+export const getRepresentationAttachmentsByGuid = async (guids) => {
+	return databaseConnector.representationAttachment.findMany({
+		where: {
+			documentGuid: { in: guids }
+		}
+	});
 };
 
 /**

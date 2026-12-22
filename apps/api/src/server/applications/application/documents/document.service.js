@@ -23,10 +23,17 @@ import { getFolder, getFolderPath } from '../file-folders/folders.service.js';
 import config from '#config/config.js';
 import { verifyAllDocumentsHaveRequiredPropertiesForPublishing } from './document.validators.js';
 import { applicationStates } from '../../state-machine/application.machine.js';
-import { broadcastNsipDocumentEvent } from '#infrastructure/event-broadcasters.js';
+import {
+	broadcastNsipDocumentEvent,
+	broadcastNsipRepresentationEvent
+} from '#infrastructure/event-broadcasters.js';
 import { featureFlagClient } from '#utils/feature-flags.js';
 import { getApplicationDocumentsFolderName } from '#utils/mapping/map-document-folder-names.js';
 import { handleCreationOfDocumentActivityLogs } from '../../../migration/migrators/nsip-document-migrator.js';
+import {
+	getById,
+	getRepresentationAttachmentsByGuid
+} from '#repositories/representation.repository.js';
 
 /**
  * @typedef {import('#database-client').DocumentVersion} DocumentVersion
@@ -42,6 +49,34 @@ import { handleCreationOfDocumentActivityLogs } from '../../../migration/migrato
  * @typedef {import('@pins/applications.api').Api.DocumentBlobStoragePayload} DocumentBlobStoragePayload
  * @typedef {import('@pins/applications.api').Api.PaginatedDocumentDetails} PaginatedDocumentDetails
  */
+
+/**
+ * Broadcast representation events for any documents that are representation attachments
+ *
+ * @param guids
+ * @returns {Promise<void>}
+ */
+export const broadcastRepresentationEventsForAttachments = async (guids) => {
+	const representationAttachmentResults = (await getRepresentationAttachmentsByGuid(guids)) || [];
+	const representationIds = representationAttachmentResults.map(
+		(attachment) => attachment.representationId
+	);
+	let uniqueIds = [];
+
+	if (representationIds.length > 0) {
+		uniqueIds = representationIds.reduce((acc, representationId) => {
+			if (!acc.includes(representationId)) acc.push(representationId);
+			return acc;
+		}, []);
+	}
+
+	if (uniqueIds.length > 0) {
+		for (const uniqueId of uniqueIds) {
+			const representation = await getById(uniqueId);
+			await broadcastNsipRepresentationEvent(representation);
+		}
+	}
+};
 
 /**
  * Remove extension from document name
@@ -620,6 +655,11 @@ export const publishDocuments = async (
 		successfulPublishedDocGuids = publishedDocuments.map((d) => d.documentGuid);
 	}
 
+	// broadcast representation events for any documents that are attachments
+	if (successfulPublishedDocGuids.length > 0) {
+		await broadcastRepresentationEventsForAttachments(successfulPublishedDocGuids);
+	}
+
 	return {
 		successful: successfulPublishedDocGuids,
 		failed: invalid
@@ -1057,7 +1097,14 @@ export const unpublishDocuments = async (guids, username) => {
 		unpublishing: 'true'
 	});
 
-	return unpublishedDocuments.map((doc) => doc.documentGuid);
+	const unpublishedGuids = unpublishedDocuments.map((doc) => doc.documentGuid);
+
+	// broadcast representation events for any documents that are attachments
+	if (unpublishedGuids.length > 0) {
+		await broadcastRepresentationEventsForAttachments(unpublishedGuids);
+	}
+
+	return unpublishedGuids;
 };
 
 /**
