@@ -1,6 +1,6 @@
 # ---- Build stage ----
 # Compiles native deps (better-sqlite3) and generates the Prisma client
-FROM node:22-alpine3.22 AS builder
+FROM node:26-alpine AS builder
 WORKDIR /src/app
 
 ARG GIT_SHA
@@ -24,7 +24,7 @@ RUN npm run prisma-generate
 
 # ---- Runtime stage ----
 # Clean image with no compilers; just the built app + node_modules
-FROM node:22-alpine3.22 AS runtime
+FROM node:26-alpine AS runtime
 WORKDIR /src/app
 
 ARG GIT_SHA
