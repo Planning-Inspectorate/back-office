@@ -18,7 +18,7 @@ parameters:
 steps:
   - script: |
       source ~/.bashrc
-      nvm use ${{ parameters.nodeVersion }} || nvm install ${{ parameters.nodeVersion }}
+      nvm use ${{ parameters.nodeVersion }} || nvm install ${{ parameters.nodeVersion }} || exit 1
       function_folders=(${{ join(' ',parameters.appsFolderNames) }})
 
       npm pack $(Build.Repository.LocalPath)/packages/*
