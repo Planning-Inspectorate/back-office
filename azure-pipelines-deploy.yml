@@ -129,12 +129,12 @@ extends:
                                           variable: DATABASE_URL
                               - template: ../steps/node_script.yml@templates
                                 parameters:
-                                  nodeVersion: 22
+                                  nodeVersion: 26
                                   script: npm ci --workspace=@pins/applications.api
                                   workingDirectory: $(Build.Repository.LocalPath)
                               - template: ../steps/node_script.yml
                                 parameters:
-                                    nodeVersion: 22
+                                    nodeVersion: 26
                                     environmentVariables:
                                         DATABASE_URL: $(DATABASE_URL)
                                     script: npm run db:migrate:prod

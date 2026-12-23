@@ -2,6 +2,9 @@
   "name": "@pins/functions-applications-migration",
   "version": "1.0.0",
   "description": "Azure functions related to migration for Applications",
+  "engines": {
+    "node": ">=26.15.1 <27.0.0"
+  },
   "type": "module",
   "main": "*/index.js",
   "scripts": {

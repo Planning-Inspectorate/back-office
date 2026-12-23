@@ -2,6 +2,9 @@
 	"name": "@pins/e2e",
 	"version": "1.0.0",
 	"description": "E2E Tests for the Back Office Application",
+	"engines": {
+		"node": ">=26.15.1 <27.0.0"
+	},
 	"main": "index.js",
 	"scripts": {
 		"cy:open": "npx cypress open --browser chrome --e2e",

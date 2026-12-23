@@ -27,7 +27,7 @@ jobs:
     steps:
       - task: NodeTool@0
         inputs:
-          versionSpec: "20.x"
+          versionSpec: "26.x"
         displayName: "Install Node.js"
 
       - task: Npm@1

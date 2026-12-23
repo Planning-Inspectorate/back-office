@@ -5,7 +5,7 @@ parameters:
   type: string
 - name: nodeVersion
   type: number
-  default: 18
+  default: 26
 
 steps:
   - task: ArchiveFiles@2

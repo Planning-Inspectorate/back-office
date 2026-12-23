@@ -38,6 +38,7 @@ jobs:
             - checkout: self
             - template: steps/node_script.yml@templates
               parameters:
+                nodeVersion: 26
                 script: npm ci
             - template: steps/azure_auth.yml@templates
             - template: steps/azure_get_secrets.yml@templates
@@ -47,6 +48,7 @@ jobs:
                     variable: DATABASE_URL
             - template: steps/node_script.yml@templates
               parameters:
+                nodeVersion: 26
                 environmentVariables:
                   DATABASE_URL: $(DATABASE_URL)
                 script: npm run db:create:gs51

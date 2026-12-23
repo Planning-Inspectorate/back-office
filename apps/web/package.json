@@ -4,7 +4,7 @@
   "private": true,
   "description": "PINS Back Office Web App",
   "engines": {
-    "node": ">=22.0.0 <23.0.0"
+    "node": ">=26.15.1 <27.0.0"
   },
   "type": "module",
   "scripts": {

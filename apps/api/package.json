@@ -4,7 +4,7 @@
   "private": true,
   "description": "PINS Back Office API App",
   "engines": {
-    "node": ">=22.0.0 <23.0.0"
+    "node": ">=26.15.1 <27.0.0"
   },
   "type": "module",
   "scripts": {
@@ -12,8 +12,8 @@
     "test:nocov": "npm run prisma-generate && cross-env NODE_ENV=test NODE_OPTIONS=\"--experimental-vm-modules --max-old-space-size=8192\" npx jest --forceExit",
     "test:watch": "npm run test -- --watch",
     "coverage": "npm run prisma-generate && cross-env NODE_ENV=test NODE_OPTIONS=--experimental-vm-modules npx jest --forceExit --coverage",
-    "dev": "cross-env TZ=utc npm run prisma-generate && nodemon --experimental-json-modules -e js ./src/server.js",
-    "dev:debug": "cross-env TZ=utc npm run prisma-generate && nodemon --inspect --experimental-json-modules -e js ./src/server.js",
+    "dev": "cross-env TZ=utc npm run prisma-generate && nodemon -e js ./src/server.js",
+    "dev:debug": "cross-env TZ=utc npm run prisma-generate && nodemon --inspect -e js ./src/server.js",
     "start": "node ./src/server.js",
     "lint:js": "eslint .",
     "lint:js:fix": "eslint . --fix",

@@ -10,7 +10,7 @@ Most of the apps are built with [Express.js](https://expressjs.com/), and the fr
 - [Tests](#tests)
 - [API Documentation](#api-documentation)
 - [Style Guide](#style-guide)
-- [Architechture diagrams](#architecture)
+- [Architecture diagrams](#architecture)
 
 ## Getting Started
 
@@ -26,10 +26,12 @@ The current node version can be found in the package.json at the root of the pro
 Example node installation, using `nvm`:
 
 ```
-nvm install 22
-nvm use 22
-nvm alias default 22
+nvm install 26.15.1
+nvm use 26.15.1
+nvm alias default 26.15.1
 ```
+
+> On Linux/WSL (e.g. Ubuntu 22.04), Node.js 26 requires `libatomic1` (`sudo apt-get update && sudo apt-get install -y libatomic1`).
 
 ### Database Setup
 
@@ -115,7 +117,7 @@ Install Azure Data Studio, and after setting up the database in Docker as descri
 **Server:** localhost, 1433
 **Authentication type:** SQL Login
 **User name:** sa
-**Password:** <YourStrong@Password>
+**Password:** <YourStrong@Passw0rd>
 **Database:** pins_development
 **Trust server certificate:** True
 
@@ -127,7 +129,7 @@ Install Azure Data Studio, and after setting up the database in Docker as descri
 The `api` app needs to know how to connect to the database. Copy the `.env.example` to `.env` in `apps/api` and replace `<YourStrong@Passw0rd>` in `DATABASE_URL`.
 
 ```
-DATABASE_URL="sqlserver://0.0.0.0:1433;database=pins_development;user=sa;password=<YourStrong@Passw0rd>;trustServerCertificate=true"
+DATABASE_URL="sqlserver://localhost:1433;database=pins_development;user=sa;password=<YourStrong@Passw0rd>;trustServerCertificate=true"
 ```
 
 #### Schema & Seed Data
@@ -233,7 +235,7 @@ npm run dev
 
 ## Architecture
 
-The architecture of the applications service and it's relationships with other systems can be viewed through interactive [C4 Model diagrams](https://c4model.com) held as [Structizier](https://docs.structurizr.com) code in the `workspace.dsl` file
+The architecture of the applications service and it's relationships with other systems can be viewed through interactive [C4 Model diagrams](https://c4model.com) held as [Structurizr](https://docs.structurizr.com) code in the `workspace.dsl` file
 
 This can be viewed locally through an interactive web interface by running `npm run c4`
 
@@ -248,7 +250,7 @@ There is also a deployed version of the C4 model available [here](https://planni
 npm run build
 ```
 
-This will run the build process via Turbo, getting the benefit of speed and caching. All static assets will combiled in production mode and all requried distribution folders will be created.
+This will run the build process via Turbo, getting the benefit of speed and caching. All static assets will be compiled in production mode and all required distribution folders will be created.
 
 ## Tests
 
@@ -311,7 +313,7 @@ docker build . -t pins-back-office-api -f apps/api/Dockerfile
 docker container run -dp 3000:3000 -t pins-back-office-api
 ```
 
-which should create and run a container at `http://0.0.0.0:3000` on your machine.
+which should create and run a container at `http://localhost:3000` on your machine.
 
 #### Web
 
@@ -333,11 +335,11 @@ docker build . -t pins-back-office-document-storage -f apps/document-storage/Doc
 docker container run -dp 3001:3001 -t pins-back-office-document-storage
 ```
 
-which should create and run a container at `http://0.0.0.0:3001` on your machine.
+which should create and run a container at `http://localhost:3001` on your machine.
 
 ## Feature Flags
 
-To start working with Feature Flags add the env variables below to the the `.env` files in `apps/api`, `apps/web` and `apps/e2e` and replace `<connection string>` in `PINS_FEATURE_FLAG_AZURE_CONNECTION_STRING`
+To start working with Feature Flags add the env variables below to the `.env` files in `apps/api`, `apps/web` and `apps/e2e` and replace `<connection string>` in `PINS_FEATURE_FLAG_AZURE_CONNECTION_STRING`
 
 ```shell
 PINS_FEATURE_FLAG_AZURE_CONNECTION_STRING="<connection string>"
