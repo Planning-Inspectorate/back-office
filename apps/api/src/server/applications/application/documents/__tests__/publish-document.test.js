@@ -234,6 +234,7 @@ describe('Publish documents', () => {
 		databaseConnector.documentVersion.update.mockResolvedValue(
 			documentVersionWithDocumentAfterUpdate
 		);
+		databaseConnector.representationAttachment.findMany.mockResolvedValue([]);
 
 		// WHEN
 		const response = await request.patch('/applications/1/documents/publish').send({
@@ -554,6 +555,7 @@ describe('Publish documents', () => {
 		databaseConnector.documentVersion.update.mockResolvedValue(
 			documentVersionWithDocumentAfterUpdate
 		);
+		databaseConnector.representationAttachment.findMany.mockResolvedValue([]);
 
 		// WHEN
 		const response = await request.patch('/applications/1/documents/publish').send({

@@ -164,6 +164,7 @@ describe('delete Document', () => {
 		);
 		databaseConnector.document.findUnique.mockResolvedValue(DocumentToDelete);
 		databaseConnector.case.findUnique.mockResolvedValue(application1);
+		databaseConnector.representationAttachment.findMany.mockResolvedValue([]);
 
 		const isDeleted = true;
 

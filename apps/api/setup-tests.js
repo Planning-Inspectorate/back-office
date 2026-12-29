@@ -80,6 +80,7 @@ const mockRepresentationActionCreateMany = jest.fn().mockResolvedValue({});
 const mockRepresentationAttachmentCreate = jest.fn().mockResolvedValue({});
 const mockRepresentationAttachmentFindFirst = jest.fn().mockResolvedValue({});
 const mockRepresentationAttachmentDelete = jest.fn().mockResolvedValue({});
+const mockRepresentationAttachmentFindMany = jest.fn().mockResolvedValue({});
 
 const mockExaminationTimetableTypeFindUnique = jest.fn().mockResolvedValue({});
 const mockExaminationTimetableTypeFindMany = jest.fn().mockResolvedValue({});
@@ -347,6 +348,7 @@ class MockPrismaClient {
 	get representationAttachment() {
 		return {
 			findFirst: mockRepresentationAttachmentFindFirst,
+			findMany: mockRepresentationAttachmentFindMany,
 			create: mockRepresentationAttachmentCreate,
 			delete: mockRepresentationAttachmentDelete
 		};

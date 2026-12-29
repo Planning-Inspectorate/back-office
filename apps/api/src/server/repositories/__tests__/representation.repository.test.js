@@ -385,7 +385,8 @@ describe('Representation repository', () => {
 							isDeleted: true,
 							latestDocumentVersion: {
 								select: {
-									fileName: true
+									fileName: true,
+									publishedStatus: true
 								}
 							}
 						}
@@ -957,6 +958,51 @@ describe('Representation repository', () => {
 						actionDate: mockDate
 					}
 				]
+			});
+		});
+	});
+
+	describe('getRepresentationAttachmentsByGuid', () => {
+		it('should return attachment data for the provided guids', async () => {
+			const guids = ['mock-guid-1', 'mock-guid-2'];
+			const expectedAttachments = [
+				{
+					id: 1,
+					representationId: 1,
+					documentGuid: 'mock-guid-1'
+				},
+				{
+					id: 2,
+					representationId: 2,
+					documentGuid: 'mock-guid-2'
+				}
+			];
+
+			databaseConnector.representationAttachment.findMany.mockResolvedValue(expectedAttachments);
+
+			expect(await representationRepository.getRepresentationAttachmentsByGuid(guids)).toEqual(
+				expectedAttachments
+			);
+			expect(databaseConnector.representationAttachment.findMany).toHaveBeenCalledWith({
+				where: {
+					documentGuid: { in: ['mock-guid-1', 'mock-guid-2'] }
+				}
+			});
+		});
+
+		it('should return an empty array if there is no attachment data', async () => {
+			const guids = ['mock-guid-1', 'mock-guid-2'];
+			const expectedAttachments = [];
+
+			databaseConnector.representationAttachment.findMany.mockResolvedValue(expectedAttachments);
+
+			expect(await representationRepository.getRepresentationAttachmentsByGuid(guids)).toEqual(
+				expectedAttachments
+			);
+			expect(databaseConnector.representationAttachment.findMany).toHaveBeenCalledWith({
+				where: {
+					documentGuid: { in: ['mock-guid-1', 'mock-guid-2'] }
+				}
 			});
 		});
 	});

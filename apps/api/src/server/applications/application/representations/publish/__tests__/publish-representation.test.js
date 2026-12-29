@@ -28,7 +28,8 @@ const representations = [
 			{
 				id: 1,
 				representationId: 6409,
-				documentGuid: '8e706443-3404-4b89-9fda-280ab7fd6b68'
+				documentGuid: '8e706443-3404-4b89-9fda-280ab7fd6b68',
+				Document: { latestDocumentVersion: { publishedStatus: 'published' } }
 			}
 		],
 		case: {
