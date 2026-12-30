@@ -24,6 +24,9 @@ export class CheckYourAnswersSection extends SectionBase {
 		this.checkAnswer('Project description', projectInfo.projectDescription);
 		this.checkAnswer('Sector', projectInfo.sector);
 		this.checkAnswer('Subsector', projectInfo.subsector);
+		if (projectInfo.projectType) {
+			this.checkAnswer('Project type', projectInfo.projectType);
+		}
 		this.checkAnswer('Project location', projectInfo.projectLocation);
 		this.checkAnswer('Grid reference Easting', projectInfo.gridRefEasting);
 		this.checkAnswer('Grid reference Northing', projectInfo.gridRefNorthing);
@@ -54,6 +57,9 @@ export class CheckYourAnswersSection extends SectionBase {
 		this.checkAnswer('Project description', projectInfo.projectDescription);
 		this.checkAnswer('Sector', projectInfo.sector);
 		this.checkAnswer('Subsector', projectInfo.subsector);
+		if (projectInfo.projectType) {
+			this.checkAnswer('Project type', projectInfo.projectType);
+		}
 		this.checkAnswer('Project location', projectInfo.projectLocation);
 		this.checkAnswer('Grid reference Easting', projectInfo.gridRefEasting);
 		this.checkAnswer('Grid reference Northing', projectInfo.gridRefNorthing);

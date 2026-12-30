@@ -1,11 +1,34 @@
 // @ts-nocheck
 import { faker } from '@faker-js/faker';
-import { SECTORS, SUBSECTORS } from './options';
-import { REGIONS } from './options';
-import { ZOOM_LEVELS } from './options';
+import { SECTORS, SUBSECTORS, REGIONS, ZOOM_LEVELS, PROJECT_TYPES } from './options';
 
-let sector = faker.helpers.arrayElement(SECTORS);
-let subsector = faker.helpers.arrayElement(SUBSECTORS[sector]);
+// Keep sector/subsector/projectType stable across multiple projectInformation() calls within a spec
+// (e.g. updateProjectInformation compares updated project details without changing sector/subsector).
+let selectedSector;
+let selectedSubsector;
+let selectedProjectType;
+
+const getSectorSelection = () => {
+	if (!selectedSector) {
+		const availableSectors =
+			typeof Cypress !== 'undefined' &&
+			Cypress.env('featureFlags')?.['applics-1036-training-sector'] === false
+				? SECTORS.filter((item) => item !== 'Training')
+				: SECTORS;
+		selectedSector = faker.helpers.arrayElement(availableSectors);
+		selectedSubsector = faker.helpers.arrayElement(SUBSECTORS[selectedSector]);
+		selectedProjectType =
+			selectedSubsector === 'Generating Stations'
+				? faker.helpers.arrayElement(PROJECT_TYPES)
+				: null;
+	}
+
+	return {
+		sector: selectedSector,
+		subsector: selectedSubsector,
+		projectType: selectedProjectType
+	};
+};
 
 const populateRegions = (options) => {
 	let regions = faker.helpers.arrayElements(REGIONS);
@@ -20,6 +43,7 @@ const populateRegions = (options) => {
 };
 
 export const projectInformation = (options = {}) => {
+	const { sector, subsector, projectType } = getSectorSelection();
 	const now = Date.now();
 	const currentYear = new Date().getFullYear();
 
@@ -135,6 +159,7 @@ export const projectInformation = (options = {}) => {
 		regions,
 		sector,
 		subsector,
+		projectType,
 		zoomLevel,
 		defaultPublishedStatus
 	};

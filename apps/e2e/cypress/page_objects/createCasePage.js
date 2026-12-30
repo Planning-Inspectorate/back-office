@@ -18,6 +18,7 @@ export class CreateCasePage extends Page {
 		keyDates: new sections.KeyDatesSection(),
 		nameAndDescription: new sections.NameAndDescriptionSection(),
 		projectEmail: new sections.ProjectEmailSection(),
+		projectType: new sections.ProjectTypeSection(),
 		regions: new sections.RegionsSection(),
 		sector: new sections.SectorSection(),
 		subSector: new sections.SubSectorSection(),
@@ -37,6 +38,11 @@ export class CreateCasePage extends Page {
 			projectInformation.subsector
 		);
 		this.clickSaveAndContinue();
+		if (projectInformation.subsector === 'Generating Stations') {
+			this.sections.projectType.validatePage();
+			this.sections.projectType.chooseProjectType(projectInformation.projectType);
+			this.clickSaveAndContinue();
+		}
 		this.sections.geographicalInformation.fillLocation(projectInformation.projectLocation);
 		this.sections.geographicalInformation.fillEastingGridRef(projectInformation.gridRefEasting);
 		this.sections.geographicalInformation.fillNorthingGridRef(projectInformation.gridRefNorthing);

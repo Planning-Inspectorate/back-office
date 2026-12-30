@@ -57,6 +57,20 @@ export const SUBSECTORS = {
 
 export const ZOOM_LEVELS = ['Country', 'Region', 'County', 'Borough', 'District', 'None'];
 
+export const PROJECT_TYPES = [
+	'Biomass',
+	'Coal power station',
+	'Energy from waste',
+	'Gas power station',
+	'Hydro-electric',
+	'Hydrogen power station',
+	'Nuclear',
+	'Offshore wind',
+	'Onshore wind',
+	'Solar',
+	'Tidal barrage'
+];
+
 export const APPLICANT_INFO = [
 	"Applicant's contact name",
 	'Address',
