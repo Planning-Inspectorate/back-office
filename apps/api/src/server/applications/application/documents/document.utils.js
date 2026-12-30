@@ -1,5 +1,6 @@
 import { getRepresentationAttachmentsByGuid } from '#repositories/representation.repository.js';
 import { broadcastNsipRepresentationEvent } from '#infrastructure/event-broadcasters.js';
+import { EventType } from '@pins/event-client';
 
 /**
  * Broadcast representation events for documents that are representation attachments
@@ -23,7 +24,7 @@ export const broadcastRepresentationEventsForAttachments = async (guids) => {
 
 	if (uniqueIds.length > 0) {
 		for (const uniqueId of uniqueIds) {
-			await broadcastNsipRepresentationEvent({ id: uniqueId });
+			await broadcastNsipRepresentationEvent({ id: uniqueId }, EventType.Publish);
 		}
 	}
 };

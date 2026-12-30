@@ -6,6 +6,7 @@ jest.unstable_mockModule('#infrastructure/event-broadcasters.js', () => ({
 const { broadcastNsipRepresentationEvent } = await import('#infrastructure/event-broadcasters.js');
 const documentUtils = await import('../document.utils.js');
 const { databaseConnector } = await import('#utils/database-connector.js');
+import { EventType } from '@pins/event-client';
 
 describe('Document utils', () => {
 	describe('broadcastRepresentationEventsForAttachments', () => {
@@ -32,8 +33,8 @@ describe('Document utils', () => {
 				'mock-guid-2'
 			]);
 
-			expect(broadcastNsipRepresentationEvent).toHaveBeenCalledWith({ id: 1 });
-			expect(broadcastNsipRepresentationEvent).toHaveBeenCalledWith({ id: 2 });
+			expect(broadcastNsipRepresentationEvent).toHaveBeenCalledWith({ id: 1 }, EventType.Publish);
+			expect(broadcastNsipRepresentationEvent).toHaveBeenCalledWith({ id: 2 }, EventType.Publish);
 		});
 
 		it('triggers one broadcast for a representation with multiple attachments', async () => {
@@ -61,7 +62,7 @@ describe('Document utils', () => {
 				'mock-guid-3'
 			]);
 
-			expect(broadcastNsipRepresentationEvent).toHaveBeenCalledWith({ id: 1 });
+			expect(broadcastNsipRepresentationEvent).toHaveBeenCalledWith({ id: 1 }, EventType.Publish);
 		});
 
 		it('does not trigger a broadcast if guids are not representation attachments', async () => {
