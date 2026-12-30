@@ -7,6 +7,8 @@
 		 data-case-id="{{ params.caseId }}" data-multiple="{{params.multiple}}" data-folder-id="{{ params.folderId }}"
 		 {% if params.documentId %} data-document-id="{{ params.documentId }}"{% endif %}
 		 {% if params.adviceId %} data-advice-id="{{ params.adviceId }}"{% endif %}
+		{% if params.maxFiles is defined %} data-max-files="{{ params.maxFiles }}"{% endif %}
+		{% if params.existingFileCount is defined %} data-existing-file-count="{{ params.existingFileCount }}"{% endif %}
 		 data-allowed-types="{% for value in params.allowedTypes %}{{ value|MIME }}{% endfor %}">
 		<div class="top-errors-hook"></div>
 

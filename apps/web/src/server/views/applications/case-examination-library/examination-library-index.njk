@@ -6,6 +6,7 @@
 {% block sectionContent %}
 	<h2 class="govuk-heading-m">Examination library</h2>
 	<p class="govuk-body">The examination library lists all the documents submitted about the project from the point of application to the close of the examination phase. Any deadlines or meetings added to the examination timetable will appear here as new sections.</p>
+	<p class="govuk-body"><a class="govuk-link" href="{{ downloadUrl }}" download>Examination library published documents links (CSV)</a></p>
 
 	{% for section in sections %}
 		{% if section.items and section.items.length > 0 %}

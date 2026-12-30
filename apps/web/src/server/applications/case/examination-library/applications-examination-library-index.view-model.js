@@ -82,7 +82,7 @@ export const mapSectionToViewModel = (section, caseId, statusByHref) => ({
 
 /**
  * @param {{ caseId: number, categories?: ExaminationLibraryCategory[] }} params
- * @returns {{ sections: object[], selectedPageType: string }}
+ * @returns {{ sections: object[], selectedPageType: string, downloadUrl: string }}
  */
 export const getExaminationLibraryIndexViewModel = ({ caseId, categories = [] }) => {
 	const statusByHref = new Map();
@@ -123,6 +123,7 @@ export const getExaminationLibraryIndexViewModel = ({ caseId, categories = [] })
 
 	return {
 		selectedPageType: 'examination-library',
+		downloadUrl: url('examination-library-download', { caseId }),
 		sections: sections.map((section) => mapSectionToViewModel(section, caseId, statusByHref))
 	};
 };

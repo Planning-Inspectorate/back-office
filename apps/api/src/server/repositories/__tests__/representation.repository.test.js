@@ -3,7 +3,10 @@ import { jest } from '@jest/globals';
 const { databaseConnector } = await import('#utils/database-connector.js');
 
 import * as representationRepository from '../representation.repository.js';
-import { getAttachmentCountForCase } from '../representation.repository.js';
+import {
+	getAttachmentCountForCase,
+	getAttachmentCountForRepresentation
+} from '../representation.repository.js';
 
 const existingRepresentations = [{ id: 1 }, { id: 2 }];
 
@@ -111,7 +114,7 @@ describe('Representation repository', () => {
 					page: 1,
 					pageSize: 25
 				},
-				{ searchTerm: 'James    Bond' }
+				{ searchTerm: '   James    Bond   ' }
 			);
 			expect(count).toEqual(2);
 			expect(items).toEqual(existingRepresentations);
@@ -119,6 +122,7 @@ describe('Representation repository', () => {
 				caseId: 1,
 				OR: [
 					{ reference: { contains: 'James Bond' } },
+					{ examinationLibraryRefNo: { contains: 'James Bond' } },
 					{ originalRepresentation: { contains: 'James Bond' } },
 					{ editedRepresentation: { contains: 'James Bond' } },
 					{
@@ -151,6 +155,29 @@ describe('Representation repository', () => {
 				take: 25
 			});
 		});
+
+		it.each(['', '   '])(
+			'does not apply search filters for an empty or whitespace-only search term',
+			async (searchTerm) => {
+				databaseConnector.$transaction.mockResolvedValue([2, existingRepresentations]);
+				await representationRepository.getByCaseId(
+					1,
+					{
+						page: 1,
+						pageSize: 25
+					},
+					{ searchTerm }
+				);
+				expect(databaseConnector.representation.count).toHaveBeenCalledWith({
+					where: { caseId: 1 }
+				});
+				expect(databaseConnector.representation.findMany).toHaveBeenCalledWith(
+					expect.objectContaining({
+						where: { caseId: 1 }
+					})
+				);
+			}
+		);
 
 		it('supports filters', async () => {
 			databaseConnector.$transaction.mockResolvedValue([2, existingRepresentations]);
@@ -959,6 +986,23 @@ describe('Representation repository', () => {
 					}
 				]
 			});
+		});
+	});
+
+	describe('getAttachmentCountForRepresentation', () => {
+		it('should return the count of non-deleted attachments for a representation', async () => {
+			const representationId = 1;
+			databaseConnector.representationAttachment.count.mockResolvedValue(5);
+			const result = await getAttachmentCountForRepresentation(representationId);
+			expect(databaseConnector.representationAttachment.count).toHaveBeenCalledWith({
+				where: {
+					representationId,
+					Document: {
+						isDeleted: false
+					}
+				}
+			});
+			expect(result).toEqual(5);
 		});
 	});
 

@@ -25,7 +25,9 @@
 				nextPageUrl: link,
 				allowedTypes: ['pdf','doc','docx','ppt','pptx','xls','xlsm','xlsx','jpg','jpeg','mpeg','mp3','mp4','mov','png','tif','tiff','prj','dbf','shp','shx'],
 				disclaimerText: "Saving files will default them to ‘Unredacted’ and ‘Not checked’",
-				multiple: true
+				multiple: true,
+				maxFiles: 50,
+				existingFileCount: representation.attachments | length
 			}) }}
 			<a class="govuk-link" href="{{ link }}"> Skip this step</a>
 		</div>

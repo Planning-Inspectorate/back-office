@@ -19,7 +19,7 @@ export const relevantRepresentationsAttachmentUpload = async (uploadInfo, upload
 
 		const url = `/applications-service/case/${caseId}/relevant-representations/${repId}/api/upload`;
 		for (const document of listOfDocuments) {
-			await fetch(url, {
+			const response = await fetch(url, {
 				method: 'POST',
 				headers: {
 					Accept: 'application/json',
@@ -27,6 +27,16 @@ export const relevantRepresentationsAttachmentUpload = async (uploadInfo, upload
 				},
 				body: JSON.stringify({ documentId: document.GUID })
 			});
+
+			if (response.ok) {
+				const result = await response.json();
+
+				if (result.attachmentId != null) {
+					uploadForm.dataset.existingFileCount = String(
+						Number(uploadForm.dataset.existingFileCount ?? 0) + 1
+					);
+				}
+			}
 		}
 	}
 };

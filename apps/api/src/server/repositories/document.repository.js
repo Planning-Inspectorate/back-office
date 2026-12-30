@@ -461,6 +461,9 @@ const buildWhereClause_AllDocsOnCaseWithoutS51Advice = (
 					latestDocumentVersion: {
 						OR: [
 							{
+								examinationRefNo: { contains: criteria }
+							},
+							{
 								fileName: { contains: criteria }
 							},
 							{

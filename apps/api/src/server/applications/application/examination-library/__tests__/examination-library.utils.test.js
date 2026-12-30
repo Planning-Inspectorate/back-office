@@ -1,9 +1,11 @@
+import config from '#config/config.js';
 import {
 	generateDraftExaminationLibraryReferences,
 	addDraftExaminationLibraryReferences,
 	sortExaminationLibraryDocuments,
 	generateExaminationLibraryCategoryCode,
-	isExaminationLibraryTimetableType
+	isExaminationLibraryTimetableType,
+	mapExaminationLibraryDocumentsToCsv
 } from '../examination-library.utils.js';
 
 const createDocument = ({
@@ -684,5 +686,66 @@ describe('generateExaminationLibraryCategoryCode', () => {
 		])('returns null for %s', (templateType) => {
 			expect(generateExaminationLibraryCategoryCode(templateType, 'Other', [])).toBeNull();
 		});
+	});
+});
+
+describe('mapExaminationLibraryDocumentsToCsv', () => {
+	const originalBlobStorageUrl = config.blobStorageUrl;
+
+	beforeEach(() => {
+		config.blobStorageUrl = 'https://blob.example.com/';
+	});
+
+	afterEach(() => {
+		config.blobStorageUrl = originalBlobStorageUrl;
+	});
+
+	it('returns header row when includeHeader is true and documents are empty', () => {
+		expect(mapExaminationLibraryDocumentsToCsv([], { includeHeader: true })).toBe(
+			'Examination library reference,Link\n'
+		);
+	});
+
+	it('returns empty string when includeHeader is false and documents are empty', () => {
+		expect(mapExaminationLibraryDocumentsToCsv([], { includeHeader: false })).toBe('');
+	});
+
+	it('maps published EL references and normalizes spaces in blob URLs without double encoding', () => {
+		const documents = [
+			{
+				latestDocumentVersion: {
+					examinationRefNo: 'APP-001',
+					publishedBlobContainer: 'published-documents',
+					publishedBlobPath: '/published/en010001-my file.pdf'
+				}
+			},
+			{
+				latestDocumentVersion: {
+					examinationRefNo: 'APP-002',
+					publishedBlobContainer: 'published-documents',
+					publishedBlobPath: 'published/en010001-already%20encoded.pdf'
+				}
+			},
+			{
+				latestDocumentVersion: {
+					examinationRefNo: ' ',
+					publishedBlobContainer: 'published-documents',
+					publishedBlobPath: 'published/missing-ref.pdf'
+				}
+			},
+			{
+				latestDocumentVersion: {
+					examinationRefNo: 'APP-003',
+					publishedBlobContainer: 'published-documents',
+					publishedBlobPath: ''
+				}
+			}
+		];
+
+		expect(mapExaminationLibraryDocumentsToCsv(documents, { includeHeader: true })).toBe(
+			'Examination library reference,Link\n' +
+				'APP-001,https://blob.example.com/published-documents/published/en010001-my%20file.pdf\n' +
+				'APP-002,https://blob.example.com/published-documents/published/en010001-already%20encoded.pdf\n'
+		);
 	});
 });

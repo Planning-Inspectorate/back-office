@@ -171,6 +171,8 @@ export const url = (key, filterArguments = {}) => {
 			return `${domainUrl}/case/${caseId}/fees-forecasting/section/manage-evidence-plan-meeting/id/${meetingId}`;
 		case 'examination-library':
 			return `${domainUrl}/case/${caseId}/examination-library`;
+		case 'examination-library-download':
+			return `${domainUrl}/case/${caseId}/examination-library/documents/download`;
 		case 'examination-library-section':
 			return `${domainUrl}/case/${caseId}/examination-library/category/${slug}`;
 		case 'examination-library-publish':

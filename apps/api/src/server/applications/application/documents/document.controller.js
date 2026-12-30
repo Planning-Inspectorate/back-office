@@ -692,9 +692,11 @@ export const searchDocuments = async ({ params, query }, response) => {
 	const { id: caseId } = params;
 	const { page, pageSize, criteria } = query;
 
+	const trimmedCriteria = typeof criteria === 'string' ? criteria?.trim() : '';
+
 	// criteria must be at least 3 chars long
 	// making sure that criteria is not an array prevents injection attacks (CWE-843)
-	if (Array.isArray(criteria) || criteria.length < 3) {
+	if (Array.isArray(criteria) || trimmedCriteria.length < 3) {
 		response.send({
 			page: 1,
 			pageDefaultSize: pageSize,
@@ -705,7 +707,7 @@ export const searchDocuments = async ({ params, query }, response) => {
 		return;
 	}
 
-	const paginatedDocuments = await getDocumentsInCase(caseId, criteria, page, pageSize);
+	const paginatedDocuments = await getDocumentsInCase(caseId, trimmedCriteria, page, pageSize);
 	response.send(paginatedDocuments);
 };
 

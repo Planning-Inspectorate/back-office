@@ -1,4 +1,4 @@
-import { get, post } from '../../../lib/request.js';
+import { get, post, stream } from '../../../lib/request.js';
 import { buildQueryString } from '../../common/components/build-query-string.js';
 
 /**
@@ -51,4 +51,14 @@ export async function publishExaminationLibraryCategory(caseId, payload) {
  */
 export async function unpublishExaminationLibraryCategory(caseId, payload) {
 	return post(`applications/${caseId}/examination-library/unpublish`, { json: payload });
+}
+
+/**
+ * Stream published Examination Library document links CSV for a case.
+ *
+ * @param {string | number} caseId
+ * @returns {*}
+ */
+export function streamExaminationLibraryDocuments(caseId) {
+	return stream(`applications/${caseId}/examination-library/documents/download`);
 }

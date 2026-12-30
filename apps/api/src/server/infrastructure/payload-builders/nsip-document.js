@@ -134,7 +134,7 @@ export const buildNsipDocumentPayload = (docVersionWithFullDetails, filePath = '
  *
  * @returns {string | null}
  */
-const buildBlobUri = (containerName, path) => {
+export const buildBlobUri = (containerName, path) => {
 	if (!(config.blobStorageUrl && containerName && path)) {
 		return null;
 	}
